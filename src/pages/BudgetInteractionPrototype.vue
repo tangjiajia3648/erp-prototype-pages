@@ -947,7 +947,9 @@
                 <el-col v-if="activeContractPage.data.goodsSource !== 'salesOrder'" :span="6"><el-form-item label="是否属于项目后返行单"><div class="contract-readonly-value">{{ activeContractPage.data.budget?.projectFollowup ? '是' : '否' }}</div></el-form-item></el-col>
                 <el-col v-if="activeContractPage.data.goodsSource !== 'salesOrder'" :span="6"><el-form-item label="预算有效期"><div class="contract-readonly-value">{{ activeContractPage.data.budget?.validDays || 60 }} 天</div></el-form-item></el-col>
                 <el-col :span="6"><el-form-item label="客户"><el-link class="detail-entity-link" type="primary" :underline="false" @click="openContractPartyDetail(activeContractSourceOrder?.customer || activeContractPage.data.budget?.customer, 'sale')">{{ activeContractSourceOrder?.customer || activeContractPage.data.budget?.customer || '—' }}</el-link></el-form-item></el-col>
-                <el-col :span="6"><el-form-item label="责任人"><el-link class="detail-entity-link" type="primary" :underline="false" @click="openOwnerDetail(activeContractSourceOrder?.salesman || activeContractPage.data.budget?.owner || activeContractPage.data.owner)">{{ activeContractSourceOrder?.salesman || activeContractPage.data.budget?.owner || activeContractPage.data.owner || '—' }}</el-link></el-form-item></el-col>
+                <el-col v-if="activeContractPage.data.type === 'purchase'" :span="6"><el-form-item label="供应商"><el-link type="primary" :underline="false" @click="openContractPartyDetail(activeContractPage.data.enterprise || activeContractPage.data.budget?.supplier, 'purchase')">{{ activeContractPage.data.enterprise || activeContractPage.data.budget?.supplier || '—' }}</el-link></el-form-item></el-col>
+                <el-col v-if="activeContractPage.data.type === 'purchase'" :span="6"><el-form-item label="采购责任人"><el-link type="primary" :underline="false" @click="openOwnerDetail(activeContractPage.data.responsible || activeContractPage.data.owner)">{{ activeContractPage.data.responsible || activeContractPage.data.owner || '—' }}</el-link></el-form-item></el-col>
+                <el-col v-if="activeContractPage.data.type !== 'purchase'" :span="6"><el-form-item label="责任人"><el-link class="detail-entity-link" type="primary" :underline="false" @click="openOwnerDetail(activeContractSourceOrder?.salesman || activeContractPage.data.budget?.owner || activeContractPage.data.owner)">{{ activeContractSourceOrder?.salesman || activeContractPage.data.budget?.owner || activeContractPage.data.owner || '—' }}</el-link></el-form-item></el-col>
                 <el-col v-if="activeContractPage.data.goodsSource === 'salesOrder' && activeContractSourceOrder" :span="6"><el-form-item label="部门"><div class="contract-readonly-value">{{ activeContractSourceOrder.department || '—' }}</div></el-form-item></el-col>
                 <el-col :span="6"><el-form-item label="业务单元"><div class="contract-readonly-value">{{ activeContractSourceOrder?.businessUnit && activeContractSourceOrder.businessUnit !== '—' ? activeContractSourceOrder.businessUnit : activeContractPage.data.budget?.businessUnit || '西南业务部' }}</div></el-form-item></el-col>
                 <el-col :span="6"><el-form-item label="业务标签"><div class="business-tag-list"><el-tag v-for="tag in (activeContractSourceOrder?.tags?.length ? activeContractSourceOrder.tags : activeContractPage.data.budget?.businessTags || activeContractPage.data.businessTags || ['重点业务'])" :key="tag" type="primary" size="small" effect="light">{{ tag }}</el-tag></div></el-form-item></el-col>
@@ -988,11 +990,13 @@
                     <el-descriptions-item label="发票类型">{{ activeContractSourceOrder.invoiceType }}</el-descriptions-item>
                     <el-descriptions-item label="返利">{{ activeContractSourceOrder.rebateAmount }}</el-descriptions-item>
                     <el-descriptions-item label="折扣">{{ activeContractSourceOrder.discountAmount }}</el-descriptions-item>
+                    <el-descriptions-item label="价保使用">{{ activeContractSourceOrder.priceProtection }}</el-descriptions-item>
                     <el-descriptions-item label="订单运费">{{ activeContractSourceOrder.freightRemark }}</el-descriptions-item>
                     <el-descriptions-item label="代交货">{{ activeContractSourceOrder.substituteDelivery }}</el-descriptions-item>
                     <el-descriptions-item label="联系人">{{ activeContractSourceOrder.contact }}</el-descriptions-item>
                     <el-descriptions-item label="联系电话">{{ activeContractSourceOrder.phone }}</el-descriptions-item>
                     <el-descriptions-item label="详细地址">{{ activeContractSourceOrder.address }}</el-descriptions-item>
+                    <el-descriptions-item label="省市区">{{ activeContractSourceOrder.province }}</el-descriptions-item>
                   </el-descriptions>
                   <h4 class="contract-source-order-group-title">附件与说明</h4>
                   <el-descriptions :column="2" class="contract-source-order-descriptions">
@@ -1013,11 +1017,11 @@
               <div><span>预计销售收入</span><strong>¥356,000.00</strong></div>
               <div><span>预计采购成本</span><strong>¥299,000.00</strong></div>
               <div><span>预计毛利</span><strong>¥61,900.00</strong></div>
-              <div><span>预计毛利率</span><strong :class="{ 'margin-rate-abnormal': isBudgetMarginRateAbnormal('17.39%') }">17.39%</strong><small v-if="isBudgetMarginRateAbnormal('17.39%')" class="margin-warning-tag">低于15%</small></div>
+              <div><span>预期毛利率</span><strong :class="{ 'margin-rate-abnormal': isBudgetMarginRateAbnormal('17.39%') }">17.39%</strong><small v-if="isBudgetMarginRateAbnormal('17.39%')" class="margin-warning-tag">低于15%</small></div>
             </div>
             <el-collapse v-if="activeContractPage.data.goodsSource !== 'salesOrder'" v-model="contractDetailBudgetPanels" class="secondary-contract-info detail-budget-collapse budget-detail-accordion"
               ><el-collapse-item name="budget-full" class="budget-disclosure-item"
-                ><template #title><div class="budget-disclosure-title"><span>{{ contractDetailBudgetPanels.includes('budget-full') ? '收起完整预算单信息' : '展开完整预算单信息' }}</span><small>计划信息（含附件与补充说明）、完整收益测算</small></div></template
+                ><template #title><div class="budget-disclosure-title"><span>{{ contractDetailBudgetPanels.includes('budget-full') ? '收起完整预算单信息' : '展开完整预算单信息' }}</span><small>计划信息（含附件与适用说明）、完整收益测算</small></div></template
                 ><div class="split-panel contract-budget-plan">
                   <div>
                     <h4 class="contract-subtitle">计划信息</h4>
@@ -1052,7 +1056,7 @@
                         ></el-row
                     ></el-form>
                     <div class="embedded-budget-attachments"><h5>附件（{{ budgetAttachmentExamples.length }}）</h5><div class="budget-file-list"><div v-for="file in budgetAttachmentExamples" :key="file.name" class="file-row"><Document /><div><b :title="file.name">{{ file.name }}</b><span>{{ file.size }} · 李然上传 · 演示附件</span></div><el-button link type="primary" @click="ElMessage.info('演示附件，尚未接入真实文件预览')">预览</el-button><el-button link @click="ElMessage.info('演示附件，暂无真实文件可下载')">下载</el-button></div></div></div>
-                    <div class="embedded-budget-note"><b>补充说明：</b>{{ activeContractPage.data.budget?.supplement || '—' }}</div>
+                    <div v-if="activeContractPage.data.budget?.marketEnvironment === '其他'" class="embedded-budget-note"><b>其他说明：</b>{{ activeContractPage.data.budget?.otherDescription || '—' }}</div>
                   </div>
                   <div class="metrics">
                     <h4 class="contract-subtitle">收益测算</h4>
@@ -1183,9 +1187,9 @@
                         ><span>↗</span>
                       </div></el-form-item
                     ></el-col
-                  ><el-col :span="24" class="contract-field-group-title">金额与结算</el-col
-                  ><el-col :span="8"
-                    ><el-form-item :label="activeContractPage.data.type === 'purchase' ? '采购账期' : '销售账期'"><div class="contract-readonly-value">{{ contractDetailBillTime }}</div></el-form-item></el-col
+                  ><el-col v-if="activeContractPage.data.type === 'purchase'" :span="24" class="contract-field-group-title">金额与结算</el-col
+                  ><el-col v-if="activeContractPage.data.type === 'purchase'" :span="8"
+                    ><el-form-item label="采购账期"><div class="contract-readonly-value">{{ contractDetailBillTime }}</div></el-form-item></el-col
                   ><el-col v-if="activeContractPage.data.type === 'purchase'" :span="8"
                     ><el-form-item label="付款方式"><div class="contract-readonly-value">{{ activeContractPage.data.payWay || '货到付款' }}</div></el-form-item></el-col
                   ></template
@@ -1626,7 +1630,6 @@
                     : '填写审批意见（选填）'
                 "
               />
-              <el-checkbox v-model="approvalFollowed">关注</el-checkbox>
               <el-button
                 v-if="approvalDecision !== 'return'"
                 type="primary"
@@ -1738,9 +1741,10 @@
             <h1>{{ documentTitle }} <el-tag v-if="!isEditing" :type="mode === 'audit' ? 'warning' : 'success'">{{ mode === 'audit' ? '审批中' : '审批完成' }}</el-tag></h1>
             <p v-if="!isEditing" class="document-meta">
               <span>预算单编号：{{ documentData.code }}</span>
-              <span>供应商：<el-link type="primary" @click="openSupplierDetail(form.supplier)">{{ form.supplier || '—' }}</el-link></span>
-              <span>采购责任人：{{ documentData.owner }}</span>
+              <span>{{ isSalesBudgetType ? '客户' : '供应商' }}：<el-link type="primary" @click="openSupplierDetail(isSalesBudgetType ? form.dynamic.customer : form.supplier, isSalesBudgetType ? 'customer' : 'supplier')">{{ (isSalesBudgetType ? form.dynamic.customer : form.supplier) || '—' }}</el-link></span>
+              <span>{{ isSalesBudgetType ? '销售责任人' : '采购责任人' }}：{{ (isSalesBudgetType ? form.dynamic.salesOwner : form.owner) || '—' }}</span>
               <span>制单时间：{{ documentData.created || '—' }}</span>
+              <span>最后更新：{{ documentData.updated || documentData.created || '—' }}</span>
             </p>
           </div>
           <div v-if="!isEditing" class="contract-detail-header-metrics budget-summary-metrics">
@@ -1756,24 +1760,20 @@
             class="document-scroll"
             @scroll="updateBudgetCurrentModule"
           >
-            <div v-if="mode === 'edit'" class="edit-scope-panel">
-              <strong>本次可修改范围</strong
-              ><span>仅可修改外采数量、单台外采价、使用库存数量和单台销售价</span
-              ><span>其余字段及附件沿用原预算内容，不可修改</span>
-            </div>
             <article id="basic" class="section-card">
               <SectionTitle :number="isEditing ? '1' : '01'" title="基础信息" />
               <el-form
                 :model="form"
                 label-position="top"
-                :disabled="!isEditing || mode === 'edit'"
+                :disabled="!isEditing"
               >
-                <el-row :gutter="20" class="budget-business-source-row">
+<el-row :gutter="20" class="budget-business-source-row">
                   <el-col :span="6"
                     ><el-form-item label="业务类型" required
                       ><el-cascader
                         v-if="isEditing"
                         v-model="budgetBusinessPath"
+                        :disabled="mode === 'edit'"
                         :options="businessTypeCascaderOptions"
                         :props="{ expandTrigger: 'hover' }"
                         separator=" / "
@@ -1783,65 +1783,70 @@
                         <strong>{{ businessTypeDisplay(form.type) }}</strong>
                       </div></el-form-item
                   ></el-col>
-                  <el-col :span="6"
-                    ><el-form-item label="供应商" required
-                      ><div v-if="isEditing" :class="['entity-select-with-risk', { 'has-risk': form.supplier }]">
-                        <el-tooltip v-if="form.supplier" content="该供应商在黑名单中" placement="top"><span class="entity-risk-icon">!</span></el-tooltip>
-                        <el-select v-model="form.supplier"
-                        ><el-option
-                          label="成都星海科技有限公司"
-                          value="成都星海科技有限公司" /><el-option label="大联想伙伴网" value="大联想伙伴网" /><el-option label="追觅" value="追觅" /><el-option label="翰林汇" value="翰林汇" /></el-select></div
-                      ><el-link
-                        v-else
-                        class="detail-entity-link" @click="openSupplierDetail(form.supplier)"
-                        type="primary"
-                        >{{ form.supplier || "—" }}</el-link
-                      ></el-form-item
-                  ></el-col>
-                  <el-col v-if="isStockBudgetType" :span="6"
-                    ><el-form-item label="采购责任人" required
-                      ><el-select v-model="form.owner"
-                        ><el-option
-                          label="张晨"
-                          value="张晨" /></el-select></el-form-item
-                  ></el-col>
+                  <el-col
+                      v-for="field in basicTypeFields"
+                      :key="field.key"
+                      :span="6"
+                    >
+                      <el-form-item
+                        :label="field.label"
+                        :required="field.required"
+                      >
+                        <el-link v-if="!isEditing && field.key === 'customer'" type="primary" @click="openSupplierDetail(form.dynamic[field.key], 'customer')">{{ form.dynamic[field.key] || '—' }}</el-link>
+                        <div v-else-if="field.kind === 'select'" :class="['entity-select-with-risk', { 'has-risk': field.key === 'customer' && form.dynamic[field.key] }]">
+                          <el-tooltip v-if="field.key === 'customer' && form.dynamic[field.key]" content="该客户在黑名单中" placement="top"><span class="entity-risk-icon">!</span></el-tooltip>
+                          <el-select
+                          v-model="form.dynamic[field.key]" :disabled="budgetFieldLocked(field.key)"
+                          :placeholder="`请选择${field.label}`"
+                          ><el-option
+                            v-for="option in field.options"
+                            :key="option"
+                            :label="option"
+                            :value="option"
+                        /></el-select></div>
+                        <el-input
+                          v-else-if="field.kind === 'number' && isDayField(field.key)"
+                          :model-value="String(form.dynamic[field.key] ?? '')"
+                          :disabled="budgetFieldLocked(field.key)"
+                          inputmode="numeric"
+                          maxlength="4"
+                          placeholder="请输入整数"
+                          @input="setDynamicDayValue(field.key, $event)"
+                          ><template #suffix>天</template></el-input
+                        >
+                        <el-input-number
+                          v-else-if="field.kind === 'number'"
+                          v-model="form.dynamic[field.key]" :disabled="budgetFieldLocked(field.key)"
+                          :min="0"
+                        />
+                        <el-switch
+                          v-else-if="field.kind === 'switch'"
+                          v-model="form.dynamic[field.key]" :disabled="budgetFieldLocked(field.key)"
+                          inline-prompt
+                          active-text="是"
+                          inactive-text="否"
+                        />
+                        <el-input
+                          v-else
+                          v-model="form.dynamic[field.key]" :disabled="budgetFieldLocked(field.key)"
+                          :placeholder="`请输入${field.label}`"
+                        />
+                      </el-form-item>
+                    </el-col>
                   <el-col :span="6"
                     ><el-form-item label="合同签署主体" required
-                      ><el-select v-model="form.entity"
+                      ><el-select v-model="form.entity" :disabled="budgetFieldLocked('outEnterpriseId')"
                         ><el-option
                           label="四川科瑞供应链管理有限公司"
                           value="四川科瑞供应链管理有限公司" /></el-select></el-form-item
                   ></el-col>
-                  <template v-if="isSalesBudgetType">
-                    <el-col :span="6"><el-form-item label="客户" required><el-input v-if="isEditing" v-model="form.dynamic.customer" placeholder="请选择客户" /><el-link v-else type="primary" @click="openSupplierDetail(form.dynamic.customer || '成都启航科技有限公司', 'customer')">{{ form.dynamic.customer || '成都启航科技有限公司' }}</el-link></el-form-item></el-col>
-                    <el-col :span="6"><el-form-item label="销售责任人" required><el-select v-if="isEditing" v-model="form.dynamic.salesOwner"><el-option label="王芳" value="王芳" /><el-option label="周敏" value="周敏" /></el-select><el-link v-else type="primary" @click="openOwnerDetail(form.dynamic.salesOwner || '王芳')">{{ form.dynamic.salesOwner || '王芳' }}</el-link></el-form-item></el-col>
-                  </template>
-                </el-row>
-                <el-row :gutter="20" class="business-affiliation-row">
-                  <el-col v-if="mode === 'edit'" :span="8"
-                    ><el-form-item label="预算单编号"
-                      ><el-input
-                        :model-value="documentData.code"
-                        disabled /></el-form-item
-                  ></el-col>
-                  <el-col v-if="form.supplier && businessUnitField" :span="6"
-                    ><el-form-item label="业务单元" required
-                      ><el-select
-                        v-model="form.dynamic.businessUnit"
-                        placeholder="请选择业务单元"
-                        ><el-option
-                          v-for="option in businessUnitField.options"
-                          :key="option"
-                          :label="option"
-                          :value="option" /></el-select></el-form-item
-                  ></el-col>
-                   <el-col :span="6" class="budget-valid-days-field"
+                  <el-col :span="6" class="budget-valid-days-field"
                      ><el-form-item
                       :label="isEditing ? '预算有效期（天）' : '预算有效期'"
                       required
                       ><el-input
                         v-if="isEditing"
-                        :model-value="String(form.validDays ?? '')"
+                        :model-value="String(form.validDays ?? '')" :disabled="budgetFieldLocked('budgeLifecycle')"
                         inputmode="numeric"
                         maxlength="4"
                         placeholder="请输入整数"
@@ -1859,63 +1864,53 @@
                       </div></el-form-item
                     ></el-col
                    >
-                  <el-col v-if="form.supplier" :span="6" class="budget-business-tags-field"><el-form-item label="业务标签"><el-select v-if="isEditing" v-model="form.businessTags" multiple tag-type="primary" class="business-tag-select"><el-option label="重点业务" value="重点业务" /><el-option label="项目业务" value="项目业务" /><el-option label="渠道业务" value="渠道业务" /></el-select><div v-else class="business-tag-list"><el-tag v-for="tag in form.businessTags" :key="tag" type="primary" size="small" effect="light">{{ tag }}</el-tag></div></el-form-item></el-col>
-                 </el-row>
-                <div class="type-fields">
-                  <el-row :gutter="20">
-                    <el-col
-                      v-for="field in basicTypeFields"
-                      :key="field.key"
-                      :span="6"
-                    >
-                      <el-form-item
-                        :label="field.label"
-                        :required="field.required"
-                      >
-                        <el-link v-if="!isEditing && field.key === 'customer'" type="primary" @click="openSupplierDetail(form.dynamic[field.key], 'customer')">{{ form.dynamic[field.key] || '—' }}</el-link>
-                        <div v-else-if="field.kind === 'select'" :class="['entity-select-with-risk', { 'has-risk': field.key === 'customer' && form.dynamic[field.key] }]">
-                          <el-tooltip v-if="field.key === 'customer' && form.dynamic[field.key]" content="该客户在黑名单中" placement="top"><span class="entity-risk-icon">!</span></el-tooltip>
-                          <el-select
-                          v-model="form.dynamic[field.key]"
-                          :placeholder="`请选择${field.label}`"
-                          ><el-option
-                            v-for="option in field.options"
-                            :key="option"
-                            :label="option"
-                            :value="option"
-                        /></el-select></div>
-                        <el-input
-                          v-else-if="field.kind === 'number' && isDayField(field.key)"
-                          :model-value="String(form.dynamic[field.key] ?? '')"
-                          inputmode="numeric"
-                          maxlength="4"
-                          placeholder="请输入整数"
-                          @input="setDynamicDayValue(field.key, $event)"
-                          ><template #suffix>天</template></el-input
-                        >
-                        <el-input-number
-                          v-else-if="field.kind === 'number'"
-                          v-model="form.dynamic[field.key]"
-                          :min="0"
-                        />
-                        <el-switch
-                          v-else-if="field.kind === 'switch'"
-                          v-model="form.dynamic[field.key]"
-                          inline-prompt
-                          active-text="是"
-                          inactive-text="否"
-                        />
-                        <el-input
-                          v-else
-                          v-model="form.dynamic[field.key]"
-                          :placeholder="`请输入${field.label}`"
-                        />
-                      </el-form-item>
-                    </el-col>
-                  </el-row>
-                </div>
+                  <template v-if="isSalesBudgetType">
+                    <el-col :span="6"><el-form-item label="客户" required><el-input v-if="isEditing" v-model="form.dynamic.customer" :disabled="budgetFieldLocked('salePurchaseEnterpriseId')" placeholder="请选择客户" /><el-link v-else type="primary" @click="openSupplierDetail(form.dynamic.customer || '成都启航科技有限公司', 'customer')">{{ form.dynamic.customer || '成都启航科技有限公司' }}</el-link></el-form-item></el-col>
+                    <el-col :span="6"><el-form-item label="销售责任人" required><el-select v-if="isEditing" v-model="form.dynamic.salesOwner" :disabled="budgetFieldLocked('saleResponsiblePeople')"><el-option label="王芳" value="王芳" /><el-option label="周敏" value="周敏" /></el-select><el-link v-else type="primary" @click="openOwnerDetail(form.dynamic.salesOwner || '王芳')">{{ form.dynamic.salesOwner || '王芳' }}</el-link></el-form-item></el-col>
+                  </template>
+                  <el-col :span="6"
+                    ><el-form-item label="供应商" required
+                      ><div v-if="isEditing" :class="['entity-select-with-risk', { 'has-risk': form.supplier }]">
+                        <el-tooltip v-if="form.supplier" content="该供应商在黑名单中" placement="top"><span class="entity-risk-icon">!</span></el-tooltip>
+                        <el-select v-model="form.supplier" :disabled="budgetFieldLocked('supplier')"
+                        ><el-option
+                          label="成都星海科技有限公司"
+                          value="成都星海科技有限公司" /><el-option label="大联想伙伴网" value="大联想伙伴网" /><el-option label="追觅" value="追觅" /><el-option label="翰林汇" value="翰林汇" /></el-select></div
+                      ><el-link
+                        v-else
+                        class="detail-entity-link" @click="openSupplierDetail(form.supplier)"
+                        type="primary"
+                        >{{ form.supplier || "—" }}</el-link
+                      ></el-form-item
+                  ></el-col>
+                  <el-col v-if="isStockBudgetType" :span="6"
+                    ><el-form-item label="采购责任人" required
+                      ><el-select v-model="form.owner" :disabled="budgetFieldLocked('purchaseResponsiblePeople')"
+                        ><el-option
+                          label="张晨"
+                          value="张晨" /></el-select></el-form-item
+                  ></el-col>
+                  <el-col v-if="mode === 'edit'" :span="8"
+                    ><el-form-item label="预算单编号"
+                      ><el-input
+                        :model-value="documentData.code"
+                        disabled /></el-form-item
+                  ></el-col>
+                  <el-col v-if="form.supplier && businessUnitField" :span="6"
+                    ><el-form-item label="业务单元" required
+                      ><el-select
+                        v-model="form.dynamic.businessUnit" :disabled="budgetFieldLocked('businessLine')"
+                        placeholder="请选择业务单元"
+                        ><el-option
+                          v-for="option in businessUnitField.options"
+                          :key="option"
+                          :label="option"
+                          :value="option" /></el-select></el-form-item
+                  ></el-col>
+                  <el-col v-if="form.supplier" :span="6" class="budget-business-tags-field"><el-form-item label="业务标签"><el-select v-if="isEditing" v-model="form.businessTags" :disabled="budgetFieldLocked('businessTag')" multiple tag-type="primary" class="business-tag-select"><el-option label="重点业务" value="重点业务" /><el-option label="项目业务" value="项目业务" /><el-option label="渠道业务" value="渠道业务" /></el-select><div v-else class="business-tag-list"><el-tag v-for="tag in form.businessTags" :key="tag" type="primary" size="small" effect="light">{{ tag }}</el-tag></div></el-form-item></el-col>
+                </el-row>
                 <el-row v-if="isRobotOrderSupplier" :gutter="20">
-                  <el-col v-if="isRobotOrderSupplier" :span="8"><el-form-item label="是否由机器人下单"><div v-if="!isEditing" class="detail-result"><strong>{{ form.dynamic.robotOrder ? '是' : '否' }}</strong></div><el-switch v-else v-model="form.dynamic.robotOrder" inline-prompt active-text="是" inactive-text="否" /><div class="robot-order-trigger-tip">仅支持已接入机器人下单的供应商；当前供应商：{{ form.supplier }}</div></el-form-item></el-col>
+                  <el-col :span="8"><el-form-item label="是否由机器人下单"><div v-if="!isEditing" class="detail-result"><strong>{{ form.dynamic.robotOrder ? '是' : '否' }}</strong></div><el-switch v-else v-model="form.dynamic.robotOrder" :disabled="budgetFieldLocked('robotOrder')" inline-prompt active-text="是" inactive-text="否" /><div class="robot-order-trigger-tip">仅支持已接入机器人下单的供应商；当前供应商：{{ form.supplier }}</div></el-form-item></el-col>
                 </el-row>
                 <section v-if="budgetRobotFields.length" class="supplier-robot-panel">
                   <div class="supplier-robot-panel__header"><div><strong>机器人下单信息（{{ form.supplier }}）</strong><span>以下字段仅适用于当前供应商</span></div><el-tag type="primary" size="small" effect="plain">供应商专属</el-tag></div>
@@ -1939,7 +1934,7 @@
                   <el-form
                     :model="form"
                     label-position="top"
-                    :disabled="!isEditing || mode === 'edit'"
+                    :disabled="!isEditing"
                   >
                     <el-row :gutter="16">
                       <el-col :span="12"
@@ -1960,7 +1955,7 @@
                         ><el-form-item label="预计付款日期" required
                           ><el-date-picker
                             v-if="isEditing"
-                            v-model="form.payment"
+                            v-model="form.payment" :disabled="budgetFieldLocked('estimatedPaymentDate')"
                             type="date"
                             value-format="YYYY-MM-DD"
                           />
@@ -1970,14 +1965,14 @@
                           </div></el-form-item
                         ></el-col
                       >
-                      <el-col v-if="isSalesBudgetType" :span="12"><el-form-item :label="isEditing ? '销售账期（天）' : '销售账期'" required><el-input v-if="isEditing" :model-value="String(form.salesDays ?? '')" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setBudgetDayValue('salesDays', $event, 0)"><template #suffix>天</template></el-input><div v-else class="detail-result detail-term-result"><strong>{{ form.salesDays ?? '—' }}</strong><span v-if="form.salesDays !== null && form.salesDays !== undefined">天</span></div></el-form-item></el-col>
+                      <el-col v-if="isSalesBudgetType" :span="12"><el-form-item :label="isEditing ? '销售账期（天）' : '销售账期'" required><el-input v-if="isEditing" :model-value="String(form.salesDays ?? '')" :disabled="budgetFieldLocked('saleBillTime')" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setBudgetDayValue('salesDays', $event, 0)"><template #suffix>天</template></el-input><div v-else class="detail-result detail-term-result"><strong>{{ form.salesDays ?? '—' }}</strong><span v-if="form.salesDays !== null && form.salesDays !== undefined">天</span></div></el-form-item></el-col>
                       <el-col :span="12"
                         ><el-form-item
                           :label="isEditing ? '采购账期（天）' : '采购账期'"
                           required
                           ><el-input
                             v-if="isEditing"
-                            :model-value="String(form.purchaseDays ?? '')"
+                            :model-value="String(form.purchaseDays ?? '')" :disabled="budgetFieldLocked('billTime')"
                             inputmode="numeric"
                             maxlength="4"
                             placeholder="请输入整数"
@@ -1999,25 +1994,15 @@
                       <el-col v-if="isStockBudgetType" :span="12"
                         ><el-form-item
                           :label="isEditing ? '最长销售周期（天）' : '最长销售周期'"
-                          required
-                          ><el-input
-                            v-if="isEditing"
-                            :model-value="String(form.saleDays ?? '')"
-                            inputmode="numeric"
-                            maxlength="4"
-                            placeholder="请输入整数"
-                            @input="setBudgetDayValue('saleDays', $event, 1)"
-                            ><template #suffix>天</template></el-input
-                          >
-                          <div v-else class="detail-result">
-                            <strong>{{ form.saleDays || "—" }}</strong
-                            ><span v-if="form.saleDays">天</span>
+                          ><div class="detail-result">
+                            <strong>{{ budgetMaxSaleCycle }}</strong
+                            ><span>天</span>
                           </div></el-form-item
                         ></el-col
                       >
                       <el-col v-if="isStockBudgetType" :span="12"
                         ><el-form-item label="市场环境说明" required
-                          ><el-select v-model="form.dynamic.marketEnvironment"
+                          ><el-select v-model="form.dynamic.marketEnvironment" :disabled="budgetFieldLocked('marketAnalysisId')"
                             ><el-option
                               v-for="option in [
                                 '价格稳定',
@@ -2030,10 +2015,10 @@
                               :value="option" /></el-select></el-form-item
                       ></el-col>
                       <el-col :span="12"
-                        ><el-form-item label="项目单毛利回补总额"
+                        ><el-form-item :label="isEditing ? '项目单毛利回补总额' : '预计项目单毛利回补总额'"
                           ><el-input-number
                             v-if="isEditing"
-                            v-model="form.dynamic.profitBackfill"
+                            v-model="form.dynamic.profitBackfill" :disabled="budgetFieldLocked('profitAdd')"
                             :min="0"
                           />
                           <div v-else class="detail-result detail-money">
@@ -2050,26 +2035,26 @@
                           </div></el-form-item
                         ></el-col
                       >
-                      <el-col v-if="form.dynamic.marketEnvironment === '其他'" :span="24"><el-form-item label="其他说明"><el-input v-model="form.otherDescription" type="textarea" :rows="2" maxlength="500" show-word-limit /></el-form-item></el-col>
+                      <el-col v-if="form.dynamic.marketEnvironment === '其他'" :span="24"><el-form-item label="其他说明"><el-input v-model="form.otherDescription" type="textarea" :rows="2" maxlength="200" show-word-limit /></el-form-item></el-col>
                       <el-col :span="24"
-                        ><el-form-item label="利润说明"
+                        ><el-form-item label="利润说明" :required="budgetProfitDescriptionRequired" :error="budgetProfitDescriptionError"
                           ><el-input
                             v-model="form.profitDesc"
                             type="textarea"
                             :rows="3"
                             maxlength="500"
                             show-word-limit
-                            placeholder="请输入利润说明（选填）" /></el-form-item
+                            :placeholder="budgetProfitDescriptionRequired ? '当前毛利率小于0或大于100%，请填写利润说明' : '请输入利润说明（选填）'" /></el-form-item
                       ></el-col>
                     </el-row>
                   </el-form>
-                <h3 class="budget-subsection-title budget-support-title">附件与说明</h3>
+                <h3 class="budget-subsection-title budget-support-title">附件</h3>
                 <div class="attachment-layout budget-basic-support">
                   <div class="attachment-column">
-                    <h3>附件</h3>
                     <el-upload
-                      v-if="isEditing && mode !== 'edit'"
+                      v-if="isEditing"
                       class="inline-attachment-upload"
+                      :disabled="budgetFieldLocked('file')"
                       action="#"
                       :auto-upload="false"
                       multiple
@@ -2088,11 +2073,6 @@
                       </div>
                       <el-button v-if="budgetAttachmentExamples.length > 2" class="budget-plan-attachment-more" link type="primary" @click="attachmentsExpanded = !attachmentsExpanded">{{ attachmentsExpanded ? '收起附件' : `查看全部（${budgetAttachmentExamples.length}）` }}<ArrowDown :class="{ rotated: attachmentsExpanded }" /></el-button>
                     </div>
-                  </div>
-                  <div class="note-column">
-                    <h3>补充说明</h3>
-                    <el-input v-if="isEditing" v-model="form.supplement" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请输入补充说明（选填）" />
-                    <div v-else class="detail-result budget-supplement-result">{{ form.supplement || '—' }}</div>
                   </div>
                 </div>
                 </div>
@@ -2117,7 +2097,7 @@
 
             <article id="goods" class="section-card wide-card">
               <SectionTitle :number="isEditing ? '3' : '03'" title="采销明细">
-                <template v-if="isEditing && mode !== 'edit'">
+                <template v-if="isEditing && canEditBudgetGoodsStructure">
                   <div
                     class="goods-actions"
                     style="
@@ -2151,7 +2131,7 @@
               </SectionTitle>
               <GoodsDetailTabs ref="budgetGoodsTabs" main-label="采销明细">
               <el-table :data="isEditing ? goods : visibleBudgetGoods" border>
-                <el-table-column v-if="isEditing && mode !== 'edit'" type="selection" width="50" />
+                <el-table-column v-if="isEditing && canEditBudgetGoodsStructure" type="selection" width="50" />
                 <el-table-column type="index" label="序号" width="58" fixed="left" />
                 <el-table-column label="商品信息" min-width="420" fixed="left">
                   <template #default="{ row }">
@@ -2169,7 +2149,7 @@
                   ><template #default="{ row }"
                     ><div class="goods-quantity-action"><el-input-number
                       v-if="isEditing"
-                      v-model="row.purchaseQuantity"
+                      v-model="row.purchaseQuantity" :disabled="budgetGoodsFieldLocked(row, 'purchaseQuantity')"
                       :min="0"
                       controls-position="right"
                     /><span v-else>{{ row.purchaseQuantity }}</span></div></template
@@ -2186,7 +2166,7 @@
                   ><template #default="{ row }"
                     ><el-input-number
                       v-if="isEditing"
-                      v-model="row.purchaseAmount"
+                      v-model="row.purchaseAmount" :disabled="budgetGoodsFieldLocked(row, 'purchaseAmount')"
                       :min="0"
                       :precision="2"
                       controls-position="right"
@@ -2196,7 +2176,7 @@
                   ></el-table-column
                 >
                 <el-table-column v-if="budgetGoodsUsesExternal" label="使用库存商品数量" width="150"
-                  ><template #default="{ row }"><el-input-number v-if="isEditing" v-model="row.numberStockUsed" :min="0" controls-position="right" /><span v-else>{{ row.numberStockUsed }}</span></template></el-table-column
+                  ><template #default="{ row }"><el-input-number v-if="isEditing" v-model="row.numberStockUsed" :disabled="budgetGoodsFieldLocked(row, 'numberStockUsed')" :min="0" controls-position="right" /><span v-else>{{ row.numberStockUsed }}</span></template></el-table-column
                 >
                 <el-table-column v-if="budgetGoodsUsesExternal" width="185" align="right">
                   <template #header>库存商品单台成本价（元）<el-tooltip content="请联系产品经理给出" placement="top"><QuestionFilled class="column-help-icon" /></el-tooltip></template>
@@ -2206,7 +2186,7 @@
                   ><template #default="{ row }"
                     ><el-input-number
                       v-if="isEditing"
-                      v-model="row.salePrice"
+                      v-model="row.salePrice" :disabled="budgetGoodsFieldLocked(row, 'salePrice')"
                       :min="0"
                       :precision="2"
                       controls-position="right"
@@ -2218,30 +2198,30 @@
                 <el-table-column v-if="budgetGoodsShowSaleCycle" label="预计销售周期（天）" width="150"
                   ><template #default="{ row }"
                     ><el-input-number
-                      v-if="isEditing && mode !== 'edit'"
-                      v-model="row.saleCycle"
+                      v-if="isEditing"
+                      v-model="row.saleCycle" :disabled="budgetGoodsFieldLocked(row, 'saleCycle')"
                       :min="0"
                       controls-position="right"
                     /><span v-else>{{ row.saleCycle }}</span></template
                   ></el-table-column
                 >
                 <el-table-column :label="budgetGoodsUsesExternal ? '外采商品预提单台价保（元）' : '预提单台价保（元）'" width="190">
-                  <template #default="{ row }"><el-input-number v-if="isEditing && mode !== 'edit'" v-model="row.safeAmount" :min="0" :precision="2" controls-position="right" /><span v-else>¥{{ Number(row.safeAmount || 0).toLocaleString() }}</span></template>
+                  <template #default="{ row }"><el-input-number v-if="isEditing" v-model="row.safeAmount" :disabled="budgetGoodsFieldLocked(row, 'safeAmount')" :min="0" :precision="2" controls-position="right" /><span v-else>¥{{ Number(row.safeAmount || 0).toLocaleString() }}</span></template>
                 </el-table-column>
                 <el-table-column width="155">
                   <template #header><span v-if="budgetGoodsRequirePriceDate" class="required-column">*</span>{{ budgetGoodsPriceDateLabel }}</template>
-                  <template #default="{ row }"><el-date-picker v-if="isEditing && mode !== 'edit'" v-model="row.priceProtectionDate" type="date" value-format="YYYY-MM-DD" /><span v-else>{{ row.priceProtectionDate || '—' }}</span></template>
+                  <template #default="{ row }"><el-date-picker v-if="isEditing" v-model="row.priceProtectionDate" :disabled="budgetGoodsFieldLocked(row, 'priceProtectionDate')" type="date" value-format="YYYY-MM-DD" /><span v-else>{{ row.priceProtectionDate || '—' }}</span></template>
                 </el-table-column>
                 <el-table-column :label="budgetGoodsUsesExternal ? '外采商品预提单台奖励（元）' : '预提单台奖励（元）'" width="195">
                   <template #header><span v-if="budgetGoodsRequireReward" class="required-column">*</span>{{ budgetGoodsUsesExternal ? '外采商品预提单台奖励（元）' : '预提单台奖励（元）' }}</template>
-                  <template #default="{ row }"><el-input-number v-if="isEditing && mode !== 'edit'" v-model="row.rewardAmount" :min="0" :precision="2" controls-position="right" /><span v-else>¥{{ Number(row.rewardAmount || 0).toLocaleString() }}</span></template>
+                  <template #default="{ row }"><el-input-number v-if="isEditing" v-model="row.rewardAmount" :disabled="budgetGoodsFieldLocked(row, 'rewardAmount')" :min="0" :precision="2" controls-position="right" /><span v-else>¥{{ Number(row.rewardAmount || 0).toLocaleString() }}</span></template>
                 </el-table-column>
                 <el-table-column v-if="budgetGoodsShowRewardDate" width="155">
                   <template #header><span v-if="budgetGoodsRequireRewardDate" class="required-column">*</span>预提奖励到账日期</template>
-                  <template #default="{ row }"><el-date-picker v-if="isEditing && mode !== 'edit'" v-model="row.rewardDate" type="date" value-format="YYYY-MM-DD" /><span v-else>{{ row.rewardDate || '—' }}</span></template>
+                  <template #default="{ row }"><el-date-picker v-if="isEditing" v-model="row.rewardDate" :disabled="budgetGoodsFieldLocked(row, 'rewardDate')" type="date" value-format="YYYY-MM-DD" /><span v-else>{{ row.rewardDate || '—' }}</span></template>
                 </el-table-column>
                 <el-table-column
-                  v-if="isEditing && mode !== 'edit'"
+                  v-if="isEditing && canEditBudgetGoodsStructure"
                   label="操作"
                   width="90"
                   fixed="right"
@@ -2251,6 +2231,7 @@
                     ></template
                   ></el-table-column
                 >
+                <el-table-column v-if="!isEditing" label="备注" min-width="180"><template #default="{ row }">{{ row.remark || '—' }}</template></el-table-column>
               </el-table>
               <div v-if="!isEditing && goods.length > budgetGoodsDefaultVisibleCount" class="order-goods-display-toggle">
                 <el-button link type="primary" @click="budgetGoodsExpanded = !budgetGoodsExpanded">
@@ -2267,18 +2248,17 @@
               </GoodsDetailTabs>
             </article>
 
-            <article v-if="mode === 'detail' || mode === 'audit'" id="related" class="section-card">
+            <article v-if="mode === 'detail'" id="related" class="section-card">
               <SectionTitle number="04" title="关联单据" />
               <el-tabs v-model="relatedTab"
                 ><el-tab-pane label="销售订单（2）" name="sale"
                   ><RelatedTable type="销售订单" /></el-tab-pane
                 ><el-tab-pane label="采购订单（1）" name="purchase"
                   ><RelatedTable type="采购订单" /></el-tab-pane
-                ><el-tab-pane label="采购/销售合同（2）" name="contract"><RelatedTable type="合同" /></el-tab-pane
               ></el-tabs>
-              <el-alert v-if="mode === 'audit'" title="供应商是总代且允许预付款" type="warning" :closable="false" show-icon />
             </article>
 
+            <el-alert v-if="mode === 'audit'" title="供应商是总代且允许预付款" type="warning" :closable="false" show-icon />
             <article
               v-if="mode === 'audit' || mode === 'detail'"
               id="approval-progress"
@@ -2448,7 +2428,6 @@
                       : '填写审批意见（选填）'
                   "
                 />
-              <el-checkbox v-model="approvalFollowed">关注</el-checkbox>
               <el-button
                 v-if="approvalDecision !== 'return'"
                 type="primary"
@@ -2836,10 +2815,11 @@
               <span>原合同：<el-link type="primary">{{ activeContractChangePage.data.code }}</el-link></span>
               <span>{{ activeContractChangePage.data.type === "purchase" ? "供应商" : "客户" }}：<el-link type="primary" @click="openContractPartyDetail(activeContractChangePage.data.enterprise, activeContractChangePage.data.type)">{{ activeContractChangePage.data.enterprise }}</el-link></span>
               <span>合同负责人：<el-link type="primary" @click="openOwnerDetail(activeContractChangePage.data.owner)">{{ activeContractChangePage.data.owner }}</el-link></span>
+              <span v-if="contractChangeReadonly && contractChangeSealStatus">用印状态：<strong>{{ contractChangeSealStatus }}</strong></span>
               <span>{{ contractChangeReadonly ? `申请时间：${activeContractChangePage.data.appliedAt || '2026-09-11 10:30'}` : '来源：预算修改审批通过后创建待办' }}</span>
             </p>
           </div>
-          <div class="contract-detail-header-metrics">
+          <div v-if="contractChangeReadonly" class="contract-detail-header-metrics">
             <div><span>变更前合同金额</span><strong>{{ formatContractMoney(contractChangeOriginalAmount) }}</strong></div>
             <div><span>本次调整金额</span><strong>{{ formatContractChangeDifference(contractChangeAmountDifference) }}</strong></div>
             <div><span>变更后合同金额</span><strong>{{ formatContractMoney(contractChangeAfterAmount) }}</strong></div>
@@ -3019,19 +2999,23 @@
               </template>
               <section class="contract-change-contract-group">
               <div class="change-summary-grid original-contract-field-grid contract-change-generation-grid">
-                <div><span>合同情况</span><strong>上传合同</strong></div>
+                <div><span>合同情况</span><strong>{{ contractChangeOriginalInfo.contractMode === 'generated' ? '系统生成合同' : '上传合同' }}</strong></div>
               </div>
               <h4 class="contract-change-tertiary-title">金额与结算</h4>
               <div class="change-summary-grid original-contract-field-grid original-contract-key-fields contract-change-settlement-grid">
                 <div><span>合同总金额（含税）</span><strong>{{ formatContractMoney(contractChangeOriginalAmount) }}</strong></div>
-                <div><span>合同总金额（不含税）</span><strong>¥336,283.19</strong></div>
-                <div><span>合同税额</span><strong>¥43,716.81</strong></div>
-                <div><span>合同税率情况</span><strong>13%</strong></div>
-                <div class="contract-change-settlement-compact"><span>付款方式</span><strong>{{ activeContractChangePage.data.type === 'purchase' ? '货到付款' : '先款后货' }}</strong></div>
-                <div class="contract-change-settlement-compact"><span>{{ activeContractChangePage.data.type === "purchase" ? "采购账期" : "销售账期" }}</span><strong>{{ activeContractChangePage.data.billTime || 30 }}天</strong></div>
-                <div class="contract-change-settlement-rule"><span>货款结算</span><strong>{{ activeContractChangePage.data.type === 'purchase' ? '到货验收后30个工作日内支付100%货款' : '合同约定期限内回款' }}</strong></div>
+                <div><span>合同总金额（不含税）</span><strong>{{ formatContractMoney(contractChangeOriginalNetAmount) }}</strong></div>
+                <div><span>合同税额</span><strong>{{ formatContractMoney(contractChangeOriginalAmount - contractChangeOriginalNetAmount) }}</strong></div>
+                <div><span>合同税率情况</span><strong>{{ contractChangeOriginalInfo.taxRate || '—' }}</strong></div>
+                <div class="contract-change-settlement-compact"><span>付款方式</span><strong>{{ contractChangeOriginalInfo.payWay || '—' }}</strong></div>
+                <div class="contract-change-settlement-compact"><span>{{ activeContractChangePage.data.type === "purchase" ? "采购账期" : "销售账期" }}</span><strong>{{ contractChangeOriginalInfo.billTime ?? '—' }}天</strong></div>
               </div>
+              <el-form v-if="contractChangeOriginalInfo.contractMode === 'generated'" label-position="top">
+                <PurchaseContractInfoFields v-if="activeContractChangePage.data.type === 'purchase'" :model="contractChangeOriginalInfo" section="settlement" :amount="formatContractMoney(contractChangeOriginalAmount)" readonly />
+                <SaleContractInfoFields v-else :model="contractChangeOriginalInfo" section="settlement" :amount="formatContractMoney(contractChangeOriginalAmount)" readonly />
+              </el-form>
               <h4 class="contract-change-tertiary-title">原合同文件</h4>
+              <div v-if="contractChangeOriginalInfo.contractMode === 'upload'" class="change-summary-grid original-contract-field-grid"><div><span>合同编号</span><strong>{{ contractChangeOriginalInfo.code || '—' }}</strong></div></div>
               <el-table :data="contractChangeFiles.filter(file => file.source === '原合同文件')" border size="small">
                 <el-table-column prop="name" label="文件名" min-width="240"><template #default="{ row }"><el-link type="primary" @click="previewContractFile(row)">{{ activeContractChangePage.data.type === 'purchase' ? row.name : row.name.replace('采购', '销售') }}</el-link></template></el-table-column>
                 <el-table-column prop="size" label="大小" width="100" /><el-table-column prop="version" label="版本" width="90" />
@@ -3039,15 +3023,26 @@
                 <el-table-column label="是否配置印章" width="130"><template #default="{ row }">{{ row.sealConfigured ? '是' : '否' }}</template></el-table-column>
                 <el-table-column prop="sealCount" label="配置印章数量" width="130" align="center" />
               </el-table>
-              <h4 class="contract-change-tertiary-title">交付与履约</h4>
-              <div class="change-summary-grid original-contract-field-grid">
-                <div><span>签约地点</span><strong>成都</strong></div><div><span>技术服务</span><strong>提供安装调试及技术支持</strong></div>
-              </div>
+              <template v-if="contractChangeOriginalInfo.contractMode === 'generated'">
+                <h4 class="contract-change-tertiary-title">交付与履约</h4>
+                <el-form label-position="top">
+                  <PurchaseContractInfoFields v-if="activeContractChangePage.data.type === 'purchase'" :model="contractChangeOriginalInfo" section="delivery" :amount="formatContractMoney(contractChangeOriginalAmount)" readonly />
+                  <SaleContractInfoFields v-else :model="contractChangeOriginalInfo" section="delivery" :amount="formatContractMoney(contractChangeOriginalAmount)" readonly />
+                </el-form>
+              </template>
               <h4 class="contract-change-tertiary-title">用印信息</h4>
               <div class="change-summary-grid original-contract-field-grid">
-                <div><span>用印方式</span><strong>电子用印</strong></div><div><span>用印情况</span><strong>双方用印</strong></div>
-                <div><span>印章需求</span><strong>合同专用章</strong></div><div><span>审批后自动用印</span><strong>是</strong></div>
-                <div><span>是否需要邮寄</span><strong>否</strong></div><div><span>备注</span><strong>以最终用印文件为准</strong></div>
+                <div><span>用印方式</span><strong>{{ contractChangeOriginalInfo.printingMethod || '—' }}</strong></div><div><span>用印情况</span><strong>{{ contractChangeOriginalInfo.printingSituation || '—' }}</strong></div>
+                <div><span>印章需求</span><strong>{{ contractChangeOriginalInfo.sealRequirements || '—' }}</strong></div>
+                <div v-if="['其他', '其他印章'].includes(contractChangeOriginalInfo.sealRequirements)"><span>其他印章</span><strong>{{ contractChangeOriginalInfo.otherSealRemark || '—' }}</strong></div>
+                <div v-if="contractChangeOriginalInfo.printingMethod === '电子用印'"><span>审批后自动用印</span><strong>{{ contractChangeOriginalInfo.autoSeal ? '是' : '否' }}</strong></div>
+                <div><span>是否需要邮寄</span><strong>{{ contractChangeOriginalInfo.needMail ? '是' : '否' }}</strong></div>
+                <div><span>收件人信息</span><strong>{{ contractChangeOriginalInfo.receiveInfo || '—' }}</strong></div>
+              </div>
+              <h4 class="contract-change-tertiary-title">附件与说明</h4>
+              <div class="change-summary-grid original-contract-field-grid">
+                <div><span>附件</span><template v-if="contractChangeOriginalInfo.otherFiles?.length"><el-link v-for="file in contractChangeOriginalInfo.otherFiles" :key="file.name" type="primary" @click="previewContractFile(file)">{{ file.name }}</el-link></template><strong v-else>—</strong></div>
+                <div><span>备注</span><strong>{{ contractChangeOriginalInfo.remark || '—' }}</strong></div>
               </div>
               </section>
               </el-collapse-item>
@@ -3067,8 +3062,8 @@
                     <el-radio label="upload">
                       <strong>上传合同</strong>
                     </el-radio>
-                    <el-radio label="framework">
-                      <strong>适用框架协议</strong>
+                    <el-radio label="generated">
+                      <strong>系统生成合同</strong>
                     </el-radio>
                   </el-radio-group>
                 </el-form-item>
@@ -3106,16 +3101,16 @@
                   <el-col v-if="contractChangeFileMode !== 'framework' || activeContractChangePage.data.type === 'purchase'" :span="6"><el-form-item label="付款方式"><el-select v-model="contractChangeTerms.payWay"><el-option label="货到付款" value="货到付款" /><el-option label="款到发货" value="款到发货" /><el-option label="分阶段付款" value="分阶段付款" /></el-select></el-form-item></el-col>
                   <template v-if="contractChangeFileMode !== 'framework'">
                     <el-col :span="6"><el-form-item :label="activeContractChangePage.data.type === 'purchase' ? '采购账期（天）' : '销售账期（天）'"><el-input v-model="contractChangeTerms.billTime" inputmode="numeric"><template #suffix>天</template></el-input></el-form-item></el-col>
-                    <el-col :span="12"><el-form-item label="货款结算"><el-input v-model="contractChangeTerms.settlement" /></el-form-item></el-col>
+                    <el-col v-if="contractChangeFileMode === 'generated'" :span="24"><PurchaseContractInfoFields v-if="activeContractChangePage.data.type === 'purchase'" :model="contractChangeTerms" section="settlement" :amount="formatContractMoney(contractChangeAmount)" /><SaleContractInfoFields v-else :model="contractChangeTerms" section="settlement" :amount="formatContractMoney(contractChangeAmount)" /></el-col>
                   </template>
                 </el-row>
               </el-form>
               </template>
               <template v-else>
                 <div class="change-summary-grid contract-change-readonly-grid contract-change-generation-grid">
-                  <div><span>合同情况</span><strong>{{ contractChangeFileMode === 'framework' ? '适用框架协议' : '上传合同' }}</strong></div>
+                  <div><span>合同情况</span><strong>{{ contractChangeFileMode === 'generated' ? '系统生成合同' : contractChangeFileMode === 'framework' ? '适用框架协议' : '上传合同' }}</strong></div>
                   <div v-if="contractChangeFileMode === 'upload'"><span>变更文件编号</span><strong>{{ contractChangeContractCode }}</strong></div>
-                  <div v-else><span>选择框架协议</span><el-link type="primary">KJXY-2026-0086</el-link></div>
+                  <div v-else-if="contractChangeFileMode === 'framework'"><span>选择框架协议</span><el-link type="primary">KJXY-2026-0086</el-link></div>
                   <div v-if="contractChangeFileMode === 'framework'"><span>框架协议附件</span><el-link type="primary">框架协议正文-KJXY-2026-0086.pdf</el-link></div>
                 </div>
                 <div v-if="contractChangeFileMode !== 'framework' || activeContractChangePage.data.type === 'purchase'" class="contract-field-group-title contract-change-tertiary-title">金额与结算</div>
@@ -3129,7 +3124,7 @@
                   <div v-if="contractChangeFileMode !== 'framework' || activeContractChangePage.data.type === 'purchase'" class="contract-change-settlement-compact"><span>付款方式</span><strong>{{ contractChangeTerms.payWay }}</strong></div>
                   <template v-if="contractChangeFileMode !== 'framework'">
                     <div class="contract-change-settlement-compact"><span>{{ activeContractChangePage.data.type === 'purchase' ? '采购账期' : '销售账期' }}</span><strong>{{ contractChangeTerms.billTime }}天</strong></div>
-                    <div class="contract-change-settlement-rule"><span>货款结算</span><strong>{{ contractChangeTerms.settlement }}</strong></div>
+                    <el-form v-if="contractChangeFileMode === 'generated'" label-position="top" class="contract-change-settlement-rule"><PurchaseContractInfoFields v-if="activeContractChangePage.data.type === 'purchase'" :model="contractChangeTerms" section="settlement" :amount="formatContractMoney(contractChangeAmount)" readonly /><SaleContractInfoFields v-else :model="contractChangeTerms" section="settlement" :amount="formatContractMoney(contractChangeAmount)" readonly /></el-form>
                   </template>
                 </div>
               </template>
@@ -3164,6 +3159,13 @@
                 </el-table-column>
               </el-table>
 
+              <template v-if="contractChangeFileMode === 'generated'">
+                <h4 class="contract-change-tertiary-title">交付与履约</h4>
+                <el-form label-position="top">
+                  <PurchaseContractInfoFields v-if="activeContractChangePage.data.type === 'purchase'" :model="contractChangeTerms" section="delivery" :amount="formatContractMoney(contractChangeAmount)" :readonly="!contractChangeEditable" />
+                  <SaleContractInfoFields v-else :model="contractChangeTerms" section="delivery" :amount="formatContractMoney(contractChangeAmount)" :readonly="!contractChangeEditable" @add-address="contractChangeTerms.shippingAddressList.push({ contact: '', phone: '', provinceCityDistrict: '', receiveAddress: '' })" @remove-address="contractChangeTerms.shippingAddressList.splice($event, 1)" />
+                </el-form>
+              </template>
               <template v-if="contractChangeFileMode !== 'framework'">
                 <template v-if="contractChangeEditable">
                 <h4 class="contract-change-tertiary-title">用印信息</h4>
@@ -3172,34 +3174,38 @@
                     <el-col :span="8"><el-form-item label="用印方式"><el-select v-model="contractChangeSeal.printingMethod"><el-option label="电子用印" value="电子用印" /><el-option label="线下用印" value="线下用印" /></el-select></el-form-item></el-col>
                     <el-col :span="8"><el-form-item label="用印情况"><el-select v-model="contractChangeSeal.printingSituation"><el-option label="双方用印" value="双方用印" /><el-option label="我方用印" value="我方用印" /><el-option label="对方用印" value="对方用印" /></el-select></el-form-item></el-col>
                     <el-col :span="8"><el-form-item label="印章需求"><el-input v-model="contractChangeSeal.sealRequirements" /></el-form-item></el-col>
+                    <el-col v-if="['其他', '其他印章'].includes(contractChangeSeal.sealRequirements)" :span="8"><el-form-item label="其他印章"><el-input v-model="contractChangeSeal.otherSealRemark" /></el-form-item></el-col>
                     <el-col :span="24" class="contract-switch-pair">
                       <div><el-form-item label="审批后自动用印"><el-switch v-model="contractChangeSeal.autoSeal" /></el-form-item></div>
                       <div><el-form-item label="是否需要邮寄"><el-switch v-model="contractChangeSeal.needMail" /></el-form-item></div>
                     </el-col>
-                    <el-col v-if="contractChangeSeal.needMail" :span="12"><el-form-item label="收件人信息"><el-input v-model="contractChangeSeal.receiveInfo" /></el-form-item></el-col>
+                    <el-col :span="12"><el-form-item label="收件人信息"><el-input v-model="contractChangeSeal.receiveInfo" /></el-form-item></el-col>
                   </el-row>
                 </el-form>
                 </template>
-                <el-collapse v-else class="contract-info-disclosure contract-change-supplement-disclosure">
-                  <el-collapse-item name="supplement-seal">
-                    <template #title>
-                      <div class="contract-info-collapse-summary">
-                        <strong>用印信息</strong>
-                        <span>用印3项 · 审批及邮寄{{ contractChangeSeal.needMail ? '3' : '2' }}项</span>
-                      </div>
-                    </template>
-                    <h4 class="contract-disclosure-subtitle">用印信息</h4>
+                <template v-else>
+                    <h4 class="contract-change-tertiary-title">用印信息</h4>
                     <div class="change-summary-grid contract-change-readonly-grid">
                       <div><span>用印方式</span><strong>{{ contractChangeSeal.printingMethod }}</strong></div>
                       <div><span>用印情况</span><strong>{{ contractChangeSeal.printingSituation }}</strong></div>
                       <div><span>印章需求</span><strong>{{ contractChangeSeal.sealRequirements }}</strong></div>
+                      <div v-if="['其他', '其他印章'].includes(contractChangeSeal.sealRequirements)"><span>其他印章</span><strong>{{ contractChangeSeal.otherSealRemark || '—' }}</strong></div>
                       <div><span>审批后自动用印</span><strong>{{ contractChangeSeal.autoSeal ? '是' : '否' }}</strong></div>
                       <div><span>是否需要邮寄</span><strong>{{ contractChangeSeal.needMail ? '是' : '否' }}</strong></div>
-                      <div v-if="contractChangeSeal.needMail"><span>收件人信息</span><strong>{{ contractChangeSeal.receiveInfo || '—' }}</strong></div>
+                      <div><span>收件人信息</span><strong>{{ contractChangeSeal.receiveInfo || '—' }}</strong></div>
                     </div>
-                  </el-collapse-item>
-                </el-collapse>
+                </template>
               </template>
+              <h4 class="contract-change-tertiary-title">附件与说明</h4>
+              <el-form label-position="top">
+                <el-row :gutter="16">
+                  <el-col :span="12"><el-form-item label="附件">
+                    <el-upload v-if="contractChangeEditable" v-model:file-list="contractChangeOtherFiles" action="#" :auto-upload="false"><el-button type="primary" link>上传附件</el-button></el-upload>
+                    <template v-else-if="contractChangeOtherFiles.length"><el-link v-for="file in contractChangeOtherFiles" :key="file.name" type="primary" @click="previewContractFile(file)">{{ file.name }}</el-link></template><span v-else>—</span>
+                  </el-form-item></el-col>
+                  <el-col :span="12"><el-form-item label="备注"><el-input v-if="contractChangeEditable" v-model="contractChangeTerms.remark" type="textarea" :rows="2" /><span v-else>{{ contractChangeTerms.remark || '—' }}</span></el-form-item></el-col>
+                </el-row>
+              </el-form>
               </section>
               </el-collapse-item>
               </el-collapse>
@@ -3323,7 +3329,6 @@
                 <span class="approval-compact-label">审批操作</span>
                 <el-radio-group v-model="approvalDecision"><el-radio value="approve">通过</el-radio><el-radio value="reject">驳回</el-radio><el-radio value="return">退回</el-radio></el-radio-group>
                 <el-input v-if="approvalDecision !== 'return'" v-model="approvalOperationRemark" type="textarea" :autosize="{ minRows: 1, maxRows: 3 }" maxlength="500" show-word-limit :placeholder="approvalDecision === 'reject' ? '请输入驳回原因（必填）' : '填写审批意见（选填）'" />
-                <el-checkbox v-model="approvalFollowed">关注</el-checkbox>
                 <el-button v-if="approvalDecision !== 'return'" type="primary" :loading="approvalSubmitting" :disabled="approvalSubmitting" @click="completeContractChangeApproval">提交</el-button>
               </div>
               <div v-if="approvalDecision === 'return'" class="approval-return-panel">
@@ -3437,7 +3442,9 @@
                     </el-form-item>
                   </el-col>
                   <el-col :span="8"><el-form-item label="客户"><el-input :model-value="contractDraft.goodsSource === 'salesOrder' ? contractDraft.enterprise : contractDraft.budget?.customer" disabled /></el-form-item></el-col>
-                  <el-col :span="8"><el-form-item label="责任人"><el-input :model-value="contractDraft.responsible || contractDraft.budget?.owner || '—'" disabled /></el-form-item></el-col>
+                  <el-col v-if="contractDraft.type === 'purchase'" :span="8"><el-form-item label="供应商"><el-select v-model="contractDraft.enterprise" filterable :disabled="contractPurchaseSupplierLocked"><el-option v-for="supplier in contractPurchaseSupplierOptions" :key="supplier" :label="supplier" :value="supplier" /></el-select></el-form-item></el-col>
+                  <el-col v-if="contractDraft.type === 'purchase'" :span="8"><el-form-item label="采购责任人"><el-select v-model="contractDraft.responsible" filterable :disabled="contractPurchaseOwnerLocked"><el-option v-for="owner in contractPurchaseOwnerOptions" :key="owner" :label="owner" :value="owner" /></el-select></el-form-item></el-col>
+                  <el-col v-if="contractDraft.type !== 'purchase'" :span="8"><el-form-item label="责任人"><el-input :model-value="contractDraft.responsible || contractDraft.budget?.owner || '—'" disabled /></el-form-item></el-col>
                   <el-col v-if="contractDraft.goodsSource === 'salesOrder'" :span="8">
                     <el-form-item label="部门">
                       <el-input :model-value="contractDraft.department || '销售部'" disabled />
@@ -3467,7 +3474,7 @@
                 <div><span>预计销售收入</span><strong>¥356,000.00</strong></div>
                 <div><span>预计采购成本</span><strong>¥299,000.00</strong></div>
                 <div><span>预计毛利</span><strong>¥61,900.00</strong></div>
-                <div><span>预计毛利率</span><strong :class="{ 'margin-rate-abnormal': isBudgetMarginRateAbnormal('17.39%') }">17.39%</strong><small v-if="isBudgetMarginRateAbnormal('17.39%')" class="margin-warning-tag">低于15%</small></div>
+                <div><span>预期毛利率</span><strong :class="{ 'margin-rate-abnormal': isBudgetMarginRateAbnormal('17.39%') }">17.39%</strong><small v-if="isBudgetMarginRateAbnormal('17.39%')" class="margin-warning-tag">低于15%</small></div>
               </div>
             </section>
             <section
@@ -3478,7 +3485,7 @@
                   <template #title
                     ><div class="budget-disclosure-title">
                       <span>{{ contractCreateBudgetPanels.includes('budget-plan') ? '收起完整预算单信息' : '展开完整预算单信息' }}</span
-                      ><small>计划信息（含附件与补充说明）、完整收益测算</small>
+                      ><small>计划信息（含附件与适用说明）、完整收益测算</small>
                     </div></template
                   >
                   <div class="split-panel contract-budget-plan">
@@ -3521,7 +3528,7 @@
                         </el-row>
                       </el-form>
                       <div class="embedded-budget-attachments"><h5>附件（{{ budgetAttachmentExamples.length }}）</h5><div class="budget-file-list"><div v-for="file in budgetAttachmentExamples" :key="file.name" class="file-row"><Document /><div><b :title="file.name">{{ file.name }}</b><span>{{ file.size }} · 李然上传 · 演示附件</span></div><el-button link type="primary" @click="ElMessage.info('演示附件，尚未接入真实文件预览')">预览</el-button><el-button link @click="ElMessage.info('演示附件，暂无真实文件可下载')">下载</el-button></div></div></div>
-                      <div class="embedded-budget-note"><b>补充说明：</b>{{ contractDraft.budget?.supplement || '—' }}</div>
+                      <div v-if="contractDraft.budget?.marketEnvironment === '其他'" class="embedded-budget-note"><b>其他说明：</b>{{ contractDraft.budget?.otherDescription || '—' }}</div>
                     </div>
                     <div class="metrics">
                       <h4 class="contract-subtitle">收益测算</h4>
@@ -3737,7 +3744,7 @@
                       </div></el-form-item
                     ></el-col
                   >
-                   <el-col :span="24" class="contract-field-group-title"
+                   <el-col v-if="contractDraft.contractMode !== 'framework' || contractDraft.type === 'purchase'" :span="24" class="contract-field-group-title"
                      >金额与结算</el-col
                   ><template v-if="contractDraft.contractMode !== 'framework'"
                     ><el-col :span="8" class="primary-amount-field"
@@ -3758,7 +3765,7 @@
                           :label="`${rate}%`"
                           :value="`${rate}%`" /></el-select></el-form-item
                   ></el-col>
-                  <el-col v-if="contractDraft.contractMode === 'framework'" :span="8"
+                  <el-col v-if="contractDraft.contractMode === 'framework' && contractDraft.type === 'purchase'" :span="8"
                     ><el-form-item :label="contractDraft.type === 'purchase' ? '采购账期（天）' : '销售账期（天）'"
                       ><el-input-number v-model="contractDraft.billTime" :min="0" :max="9999" :controls="false" /></el-form-item
                   ></el-col>
@@ -4135,9 +4142,9 @@
           <section v-show="!contractWorkbenchCollapsed" class="flow-revenue-summary contract-key-indicators">
             <header><strong>关键指标</strong><span>当前{{ contractDraft.type === 'purchase' ? '采购' : '销售' }}合同</span></header>
             <div><span>{{ contractDraft.contractMode === 'framework' ? (contractDraft.type === 'purchase' ? '采购清单金额' : '销售清单金额') : '合同总金额（含税）' }}</span><strong>{{ formatContractMoney(contractTotals.total) }}</strong></div>
-            <div class="contract-term-metric"><span>{{ contractDraft.type === 'purchase' ? '采购账期' : '销售账期' }}</span><strong class="contract-term-chip"><b>{{ contractDraft.billTime ?? '—' }}</b><small v-if="contractDraft.billTime !== null && contractDraft.billTime !== undefined && contractDraft.billTime !== ''">天</small></strong></div>
+            <div v-if="contractDraft.type === 'purchase' || contractDraft.contractMode !== 'framework'" class="contract-term-metric"><span>{{ contractDraft.type === 'purchase' ? '采购账期' : '销售账期' }}</span><strong class="contract-term-chip"><b>{{ contractDraft.billTime ?? '—' }}</b><small v-if="contractDraft.billTime !== null && contractDraft.billTime !== undefined && contractDraft.billTime !== ''">天</small></strong></div>
             <div><span>预计毛利</span><strong>{{ metrics.find(item => item.label === '预计毛利')?.value || '—' }}</strong></div>
-            <div><span>预计毛利率</span><strong :class="{ 'margin-rate-abnormal': metrics.find(item => item.label === '预计毛利率')?.warning }">{{ metrics.find(item => item.label === '预计毛利率')?.value || '—' }}</strong><small v-if="metrics.find(item => item.label === '预计毛利率')?.warning" class="margin-warning-tag">低于15%</small></div>
+            <div><span>预期毛利率</span><strong :class="{ 'margin-rate-abnormal': metrics.find(item => item.label === '预期毛利率')?.warning }">{{ metrics.find(item => item.label === '预期毛利率')?.value || '—' }}</strong><small v-if="metrics.find(item => item.label === '预期毛利率')?.warning" class="margin-warning-tag">低于15%</small></div>
             <div><span>低流速商品种类</span><strong>{{ slowSkuCount }} 种</strong></div>
           </section>
           <section v-show="!contractWorkbenchCollapsed" class="flow-navigation-card">
@@ -4322,17 +4329,17 @@
               <span>{{ orderDraft.partyLabel }}：<el-link type="primary" @click="openSupplierDetail(orderDraft.partyName, orderDraft.type === 'purchase' ? 'supplier' : 'customer')">{{ orderDraft.partyName || '—' }}</el-link></span>
               <span>{{ orderDraft.ownerLabel }}：<el-link type="primary" :underline="false" @click="openOwnerDetail(orderDraft.ownerName)">{{ orderDraft.ownerName || '—' }}</el-link></span>
               <span>创建订单方式：{{ orderCreationMethodDisplay }}</span>
-              <span v-if="orderDraft.type === 'purchase'">单据来源：{{ orderDraft.documentSource || '—' }}</span>
+              <span>单据来源：{{ orderDraft.documentSource || '—' }}</span>
               <span>制单人：{{ orderDraft.creator || activeOrderPage.data.creator || '—' }}</span>
               <span>制单时间：{{ activeOrderPage.data.created || activeOrderPage.data.submittedAt || '—' }}</span>
               <span v-if="!(orderDraft.type === 'purchase' && activeOrderPage.orderPageMode === 'detail')">最后更新：{{ activeOrderPage.data.updated || activeOrderPage.data.submittedAt || activeOrderPage.data.created || '—' }}</span>
             </p>
+            <el-button v-if="orderDetailCanModify && !orderDetailEditing" type="primary" plain @click="startOrderDetailModification">修改</el-button>
             <div v-if="orderPageReadonly" class="order-header-summary">
               <div><span>{{ orderDraft.type === 'purchase' ? '合计金额' : '订单总额' }}</span><strong>¥{{ orderTotalAmount.toLocaleString() }}</strong></div>
               <div class="contract-term-metric"><span>{{ orderDraft.type === 'purchase' ? '采购账期' : '销售账期' }}</span><strong class="contract-term-chip"><b>{{ orderDraft.billTime ?? '—' }}</b><small v-if="orderDraft.billTime !== null && orderDraft.billTime !== undefined && orderDraft.billTime !== ''">天</small></strong></div>
             </div>
             <p v-else-if="activeOrderPage.orderPageMode === 'edit'" class="document-meta order-detail-meta">
-              <span v-if="orderDraft.type === 'purchase'">单据来源：{{ orderDraft.documentSource || '—' }}</span>
               <span>制单人：{{ orderDraft.creator || '—' }}</span>
               <span>制单时间：{{ activeOrderPage.data.created || orderDraft.createdAt || '—' }}</span>
             </p>
@@ -4358,37 +4365,35 @@
               <el-row :gutter="16" class="order-field-grid"
                  ><el-col :span="6"><el-form-item label="业务类型" required
                     ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderBusinessTypeDisplay }}</div
-                    ><el-cascader v-if="!orderPageReadonly" v-model="orderBusinessPath" :options="orderBusinessTypeCascaderOptions" :props="{ expandTrigger: 'hover' }" separator=" / " :show-all-levels="true" @change="handleOrderBusinessTypeChange" /></el-form-item></el-col
+                    ><el-cascader v-if="!orderPageReadonly" v-model="orderBusinessPath" :disabled="orderFieldLocked('businessType')" :options="orderBusinessTypeCascaderOptions" :props="{ expandTrigger: 'hover' }" separator=" / " :show-all-levels="true" @change="handleOrderBusinessTypeChange" /></el-form-item></el-col
                   ><el-col :span="6"><el-form-item label="创建订单方式" required
-                    ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderCreationMethodDisplay }}</div><el-select v-else v-model="orderDraft.creationMethod" placeholder="请先选择业务类型" @change="handleOrderCreationMethodChange"
+                    ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderCreationMethodDisplay }}</div><el-select v-else v-model="orderDraft.creationMethod" :disabled="orderFieldLocked('creationMethod')" placeholder="请先选择业务类型" @change="handleOrderCreationMethodChange"
                       ><el-option v-for="item in orderCreationMethodOptions" :key="item.value" :label="item.label" :value="item.value" /></el-select></el-form-item></el-col
                  ><el-col v-if="showOrderBudget" :span="6"
                    ><el-form-item label="关联预算单" :required="['budget_later', 'budget_no_contract'].includes(orderDraft.creationMethod)" :error="orderValidationTriggered && ['budget_later', 'budget_no_contract'].includes(orderDraft.creationMethod) && !orderDraft.budgetCode ? '请选择关联预算单' : ''"
-                     ><el-link v-if="orderPageReadonly && orderDraft.budgetCode" :underline="false" class="order-readonly-value link-value document-field-link" @click="openOrderBudgetDetail">{{ orderDraft.budgetCode }}</el-link><div v-else class="linked-document-control"><div v-if="orderDraft.budgetCode" class="selected-document-link-control"><button type="button" class="document-link-button" @click="openOrderBudgetDetail">{{ orderDraft.budgetCode }}</button><el-button link aria-label="清除关联预算单" @click="orderDraft.budgetCode = ''; handleOrderContextChange('预算单')"><Close /></el-button></div><el-select v-else v-model="orderDraft.budgetCode" filterable placeholder="请选择预算单编号" @change="handleOrderContextChange('预算单')"><el-option v-for="item in budgets" :key="item.code" :label="item.code" :value="item.code" /></el-select></div></el-form-item></el-col
+                     ><el-link v-if="orderPageReadonly && orderDraft.budgetCode" :underline="false" class="order-readonly-value link-value document-field-link" @click="openOrderBudgetDetail">{{ orderDraft.budgetCode }}</el-link><div v-else class="linked-document-control"><div v-if="orderDraft.budgetCode" class="selected-document-link-control"><button type="button" class="document-link-button" @click="openOrderBudgetDetail">{{ orderDraft.budgetCode }}</button><el-button :disabled="orderFieldLocked('budgetCode')" link aria-label="清除关联预算单" @click="orderDraft.budgetCode = ''; handleOrderContextChange('预算单')"><Close /></el-button></div><el-select v-else v-model="orderDraft.budgetCode" :disabled="orderFieldLocked('budgetCode')" filterable placeholder="请选择预算单编号" @change="handleOrderContextChange('预算单')"><el-option v-for="item in budgets" :key="item.code" :label="item.code" :value="item.code" /></el-select></div></el-form-item></el-col
                  ><el-col v-if="showOrderContract" :span="6"><el-form-item label="关联合同" :required="orderDraft.creationMethod === 'contract'" :error="orderValidationTriggered && orderDraft.creationMethod === 'contract' && !orderDraft.contractCode ? '请选择或输入已生效合同' : ''"
-                     ><el-link v-if="orderPageReadonly && orderDraft.contractCode" type="primary" :underline="false" class="order-readonly-value link-value document-field-link" @click="openOrderContractDetail">{{ orderDraft.contractCode }}</el-link><div v-else class="linked-document-control"><div v-if="orderDraft.contractCode" class="selected-document-link-control"><button type="button" class="document-link-button" @click="openOrderContractDetail">{{ orderDraft.contractCode }}</button><el-button link aria-label="清除关联合同" @click="orderDraft.contractCode = ''"><Close /></el-button></div><el-select v-else v-model="orderDraft.contractCode" filterable allow-create default-first-option placeholder="请输入或选择已生效合同"><el-option v-for="item in orderContractOptions" :key="item.code" :label="item.code" :value="item.code" /></el-select></div></el-form-item></el-col
-                 ><el-col v-if="orderDraft.type === 'purchase'" :span="6"><el-form-item label="单据来源" required :error="orderValidationTriggered && !orderDraft.documentSource ? '请选择单据来源' : ''"
-                   ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.documentSource || '—' }}</div><el-select v-else v-model="orderDraft.documentSource" placeholder="请选择单据来源"><el-option label="线上" value="线上" /><el-option label="线下" value="线下" /></el-select></el-form-item></el-col
+                     ><el-link v-if="orderPageReadonly && orderDraft.contractCode" type="primary" :underline="false" class="order-readonly-value link-value document-field-link" @click="openOrderContractDetail">{{ orderDraft.contractCode }}</el-link><div v-else class="linked-document-control"><div v-if="orderDraft.contractCode" class="selected-document-link-control"><button type="button" class="document-link-button" @click="openOrderContractDetail">{{ orderDraft.contractCode }}</button><el-button :disabled="orderFieldLocked('contractCode')" link aria-label="清除关联合同" @click="orderDraft.contractCode = ''"><Close /></el-button></div><el-select v-else v-model="orderDraft.contractCode" :disabled="orderFieldLocked('contractCode')" filterable allow-create default-first-option placeholder="请输入或选择已生效合同"><el-option v-for="item in orderContractOptions" :key="item.code" :label="item.code" :value="item.code" /></el-select></div></el-form-item></el-col
                  ><el-col :span="6"><el-form-item :label="orderDraft.partyLabel" required :error="orderValidationTriggered && !orderDraft.partyName ? `请选择${orderDraft.partyLabel}` : ''"
                    ><el-link v-if="orderPageReadonly" type="primary" :underline="false" class="order-readonly-value link-value document-field-link" @click="openSupplierDetail(orderDraft.partyName, orderDraft.type === 'purchase' ? 'supplier' : 'customer')">{{ orderDraft.partyName }}</el-link
-                   ><div v-else class="linked-document-control"><el-select v-model="orderDraft.partyName" class="party-name-select" :placeholder="orderDraft.type === 'purchase' ? '请选择供应商' : '请选择客户'" @change="handleOrderPartyChange"><template #label="{ label }"><el-link type="primary" :underline="false" class="selected-party-option-link" @mousedown.stop @click.stop="openSupplierDetail(orderDraft.partyName, orderDraft.type === 'purchase' ? 'supplier' : 'customer')">{{ label }}</el-link></template><template v-if="orderDraft.type === 'sale'"><el-option label="成都星海科技有限公司" value="成都星海科技有限公司" /><el-option label="重庆恒信贸易有限公司" value="重庆恒信贸易有限公司" /><el-option label="成都启航科技有限公司" value="成都启航科技有限公司" /></template><template v-else><el-option label="四川智联商贸有限公司" value="四川智联商贸有限公司" /><el-option label="成都云帆数码有限公司" value="成都云帆数码有限公司" /></template></el-select></div></el-form-item></el-col
+                   ><div v-else class="linked-document-control"><el-select v-model="orderDraft.partyName" :disabled="orderFieldLocked('partyName')" class="party-name-select" :placeholder="orderDraft.type === 'purchase' ? '请选择供应商' : '请选择客户'" @change="handleOrderPartyChange"><template #label="{ label }"><el-link type="primary" :underline="false" class="selected-party-option-link" @mousedown.stop @click.stop="openSupplierDetail(orderDraft.partyName, orderDraft.type === 'purchase' ? 'supplier' : 'customer')">{{ label }}</el-link></template><template v-if="orderDraft.type === 'sale'"><el-option label="成都星海科技有限公司" value="成都星海科技有限公司" /><el-option label="重庆恒信贸易有限公司" value="重庆恒信贸易有限公司" /><el-option label="成都启航科技有限公司" value="成都启航科技有限公司" /></template><template v-else><el-option label="四川智联商贸有限公司" value="四川智联商贸有限公司" /><el-option label="成都云帆数码有限公司" value="成都云帆数码有限公司" /></template></el-select></div></el-form-item></el-col
                 ><el-col :span="6"><el-form-item :label="orderDraft.ownerLabel" required :error="orderValidationTriggered && !orderDraft.ownerName ? `请选择${orderDraft.ownerLabel}` : ''"
                   ><el-link v-if="orderPageReadonly" type="primary" :underline="false" class="order-readonly-value link-value document-field-link" @click="openOwnerDetail(orderDraft.ownerName)">{{ orderDraft.ownerName }}</el-link
-                  ><div v-else class="linked-document-control"><el-select v-model="orderDraft.ownerName" :placeholder="orderDraft.type === 'purchase' ? '请选择责任人' : '请选择业务员'" @change="handleOrderContextChange(orderDraft.ownerLabel)"><el-option label="张晨" value="张晨" /><el-option label="李然" value="李然" /><el-option label="周敏" value="周敏" /><el-option label="王芳" value="王芳" /></el-select></div></el-form-item></el-col
+                  ><div v-else class="linked-document-control"><el-select v-model="orderDraft.ownerName" :disabled="orderFieldLocked('ownerName')" :placeholder="orderDraft.type === 'purchase' ? '请选择责任人' : '请选择业务员'" @change="handleOrderContextChange(orderDraft.ownerLabel)"><el-option label="张晨" value="张晨" /><el-option label="李然" value="李然" /><el-option label="周敏" value="周敏" /><el-option label="王芳" value="王芳" /></el-select></div></el-form-item></el-col
                 ><el-col v-if="orderDraft.type === 'purchase'" :span="6"><el-form-item label="采购业务员"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.purchaseSalesman || '—' }}</div><el-select v-else v-model="orderDraft.purchaseSalesman"><el-option label="张晨" value="张晨" /><el-option label="李然" value="李然" /><el-option label="周敏" value="周敏" /></el-select></el-form-item></el-col
                 ><el-col v-if="orderDraft.type === 'purchase'" :span="6"><el-form-item label="销售责任人"><el-link v-if="orderPageReadonly" type="primary" :underline="false" class="order-readonly-value link-value document-field-link" @click="openOwnerDetail(orderDraft.responsiblePerson)">{{ orderDraft.responsiblePerson || '—' }}</el-link><el-select v-else v-model="orderDraft.responsiblePerson" placeholder="请选择销售责任人"><el-option label="张晨" value="张晨" /><el-option label="李然" value="李然" /><el-option label="周敏" value="周敏" /><el-option label="王芳" value="王芳" /></el-select></el-form-item></el-col
                  ><el-col v-if="showProjectFollowup" :span="6"><el-form-item label="是否属于项目后返行单"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.projectFollowup ? '是' : '否' }}</div><el-switch v-else v-model="orderDraft.projectFollowup" /></el-form-item></el-col
                ></el-row><div class="subsection-heading">组织信息</div><el-row :gutter="16" class="order-field-grid order-derived-field-grid"
-                  ><el-col :span="6"><el-form-item label="合同签署主体"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.entity }}</div><el-select v-else v-model="orderDraft.entity"><el-option label="四川科瑞供应链管理有限公司" value="四川科瑞供应链管理有限公司" /><el-option label="四川科瑞商贸有限公司" value="四川科瑞商贸有限公司" /></el-select></el-form-item></el-col
-                 ><el-col :span="6"><el-form-item label="业务单元"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.businessLine }}</div><el-select v-else v-model="orderDraft.businessLine" :disabled="!orderDraft.ownerName"><el-option label="西南业务部" value="西南业务部" /><el-option label="商用事业部" value="商用事业部" /><el-option label="消费业务部" value="消费业务部" /></el-select></el-form-item></el-col
+                  ><el-col :span="6"><el-form-item label="合同签署主体"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.entity }}</div><el-select v-else v-model="orderDraft.entity" :disabled="orderFieldLocked('entity')"><el-option label="四川科瑞供应链管理有限公司" value="四川科瑞供应链管理有限公司" /><el-option label="四川科瑞商贸有限公司" value="四川科瑞商贸有限公司" /></el-select></el-form-item></el-col
+                 ><el-col :span="6"><el-form-item label="业务单元"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.businessLine }}</div><el-select v-else v-model="orderDraft.businessLine" :disabled="orderFieldLocked('businessLine')"><el-option label="西南业务部" value="西南业务部" /><el-option label="商用事业部" value="商用事业部" /><el-option label="消费业务部" value="消费业务部" /></el-select></el-form-item></el-col
                  ><el-col :span="6"><el-form-item label="业务标签"><div v-if="orderPageReadonly" class="business-tag-list"><el-tag v-for="tag in orderDraft.businessTags" :key="tag" type="primary" size="small" effect="light">{{ tag }}</el-tag></div><el-select v-else v-model="orderDraft.businessTags" multiple tag-type="primary" class="business-tag-select"><el-option label="重点业务" value="重点业务" /><el-option label="渠道业务" value="渠道业务" /></el-select></el-form-item></el-col
-                 ><el-col v-if="showHuaweiReporting" :span="6"><el-form-item label="华为报量"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.huaweiReport ? '是' : '否' }}</div><el-switch v-else v-model="orderDraft.huaweiReport" /></el-form-item></el-col
-                 ><el-col v-if="orderDraft.type === 'purchase'" :span="6"><el-form-item label="供应商订单号"><div class="supplier-order-code-summary"><span>{{ orderDraft.supplierOrderCodes[0] || '暂未录入' }}</span><small v-if="orderDraft.supplierOrderCodes.length > 1">共{{ orderDraft.supplierOrderCodes.length }}条</small><el-button link type="primary" @click="openSupplierOrderCodes">{{ orderPageReadonly ? '查看全部' : '修改' }}</el-button></div></el-form-item></el-col
+                 ><el-col v-if="showHuaweiReporting" :span="6"><el-form-item label="华为报量"><div v-if="orderPageReadonly" class="order-readonly-value">{{ huaweiShopDisplay }}</div><el-select v-else v-model="orderDraft.hwShopConfigId" clearable placeholder="请选择店铺" @change="handleHuaweiShopChange"><el-option v-for="shop in huaweiShopOptions" :key="shop.id" :label="shop.shopName ? shop.shopName + '-' + shop.shopNo : shop.shopNo" :value="shop.id" /></el-select></el-form-item></el-col
+                 ><el-col v-if="orderDraft.type === 'purchase'" :span="6"><el-form-item label="供应商订单号"><div class="supplier-order-code-summary"><span>{{ orderDraft.supplierOrderCodes[0] || '暂未录入' }}</span><small v-if="orderDraft.supplierOrderCodes.length > 1">共{{ orderDraft.supplierOrderCodes.length }}条</small><el-button link type="primary" @click="openSupplierOrderCodes">{{ canEditSupplierOrderCodes ? '修改' : '查看全部' }}</el-button></div></el-form-item></el-col
                  ><el-col v-if="orderDraft.type === 'purchase' && orderDraft.businessType === 'FA-以销定采'" :span="6"><el-form-item label="销售周期（天）"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.salesDurationDays || '—' }} 天</div><el-input v-else :model-value="String(orderDraft.salesDurationDays || '')" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setOrderDayValue('salesDurationDays', $event)"><template #suffix>天</template></el-input></el-form-item></el-col
                ></el-row><div class="subsection-heading">附件与说明</div><el-row :gutter="16" class="order-field-grid order-support-field-grid">
               <el-col :span="6"><el-form-item :label="orderDraft.type === 'purchase' ? '付款附件' : '附件'"><div class="order-attachment-field-content"><div v-if="orderAttachmentFiles.length" class="order-attachment-value-row"><el-button link type="primary" @click="orderAttachmentsExpanded = !orderAttachmentsExpanded">已上传{{ orderAttachmentFiles.length }}个 · {{ orderAttachmentsExpanded ? '收起' : '展开' }}</el-button></div><el-upload v-if="!orderPageReadonly" class="inline-attachment-upload" action="#" :auto-upload="false" :show-file-list="false" :limit="10" :file-list="orderAttachmentFiles" :on-change="handleOrderAttachmentChange"
                   ><div class="inline-upload-row"><span class="inline-upload-action"><Upload /><b>上传附件</b></span><span class="inline-upload-help">上限10个，最大100MB/个</span></div></el-upload><div v-if="orderAttachmentFiles.length && orderAttachmentsExpanded" class="supporting-file-list order-attachment-file-list"><div v-for="file in orderAttachmentFiles" :key="file.uid" class="supporting-file-row"><Document /><span :title="file.name">{{ file.name }}</span><small>{{ file.sizeLabel }}</small><el-button link type="primary" @click="ElMessage.info('演示附件，尚未接入真实文件预览')">预览</el-button><el-button v-if="orderPageReadonly" link @click="ElMessage.info('演示附件，暂无真实文件可下载')">下载</el-button><el-button v-else link type="danger" @click="removeOrderAttachmentFile(file)">删除</el-button></div></div><div v-else-if="!orderAttachmentFiles.length" class="supporting-file-empty">暂未上传附件</div></div></el-form-item></el-col>
-              <el-col :span="18" class="order-support-note-col"><el-form-item label="补充说明"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.remark || '—' }}</div><el-input v-else v-model="orderDraft.remark" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请输入补充说明（选填）" /></el-form-item></el-col>
+              <el-col :span="18" class="order-support-note-col"><el-form-item label="备注"><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.remark || '—' }}</div><el-input v-else v-model="orderDraft.remark" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请输入备注（选填）" /></el-form-item></el-col>
             </el-row></el-form>
           </article>
           <article id="order-delivery" class="section-card">
@@ -4423,15 +4428,15 @@
                         type="date"
                         value-format="YYYY-MM-DD" /></el-form-item></el-col
                   ><el-col :span="8"
-                    ><el-form-item label="是否直发订单"
-                      ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.orderType === '直发订单' ? '是（直发订单）' : '否（普通采购订单）' }}</div><el-select v-else v-model="orderDraft.orderType"><el-option label="否（普通采购订单）" value="普通采购订单" /><el-option label="是（直发订单）" value="直发订单" /></el-select></el-form-item></el-col
+                    ><el-form-item label="订单类型"
+                      ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.orderType }}</div><el-select v-else v-model="orderDraft.orderType"><el-option label="普通采购订单" value="普通采购订单" /><el-option label="直发订单" value="直发订单" /></el-select></el-form-item></el-col
                   ><el-col :span="8"
                     ><el-form-item label="进项发票预计收回日期"
                       ><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.invoiceReturnDate || '—' }}</div><el-date-picker v-else v-model="orderDraft.invoiceReturnDate" type="date" value-format="YYYY-MM-DD" /></el-form-item></el-col></template></el-row
               ><div class="subsection-heading order-settlement-heading">{{ orderDraft.type === 'purchase' ? '付款与结算' : '收款与开票' }}</div><el-row :gutter="16" :class="['order-field-grid', 'order-settlement-grid', { 'sale-settlement-grid': orderDraft.type === 'sale' }]"
                 ><template v-if="orderDraft.type === 'purchase'"
-                  ><el-col :span="6"><el-form-item label="采购账期（天）" required><div v-if="orderPageReadonly" class="order-readonly-value emphasized-day-value">{{ orderDraft.billTime }} 天</div><el-input v-else-if="orderUsesExistingContract" :model-value="String(orderDraft.billTime)" readonly class="order-derived-input"><template #suffix>天</template></el-input><el-input v-else :model-value="String(orderDraft.billTime)" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setOrderDayValue('billTime', $event)"><template #suffix>天</template></el-input></el-form-item></el-col
-                  ><el-col :span="6"><el-form-item label="发票类型" required><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.invoiceType === '专票' ? '增值税专用发票' : orderDraft.invoiceType === '普票' ? '增值税普通发票' : orderDraft.invoiceType || '—' }}</div><el-select v-else v-model="orderDraft.invoiceType" :disabled="orderUsesExistingContract"><el-option label="增值税专用发票" value="专票" /><el-option label="增值税普通发票" value="普票" /><el-option label="未开票" value="未开票" /></el-select></el-form-item></el-col
+                  ><el-col :span="6"><el-form-item label="采购账期（天）" required><div v-if="orderPageReadonly" class="order-readonly-value emphasized-day-value">{{ orderDraft.billTime }} 天</div><el-input v-else-if="orderFieldLocked('billTime')" :model-value="String(orderDraft.billTime)" readonly class="order-derived-input"><template #suffix>天</template></el-input><el-input v-else :model-value="String(orderDraft.billTime)" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setOrderDayValue('billTime', $event)"><template #suffix>天</template></el-input></el-form-item></el-col
+                  ><el-col :span="6"><el-form-item label="发票类型" required><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.invoiceType === '专票' ? '增值税专用发票' : orderDraft.invoiceType === '普票' ? '增值税普通发票' : orderDraft.invoiceType || '—' }}</div><el-select v-else v-model="orderDraft.invoiceType" :disabled="orderFieldLocked('invoiceType')"><el-option label="增值税专用发票" value="专票" /><el-option label="增值税普通发票" value="普票" /></el-select></el-form-item></el-col
                   ><el-col v-if="showCapitalOccupied" :span="6"><el-form-item label="是否占用资金" required><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.capitalOccupied ? '是' : '否' }}</div><el-switch v-else v-model="orderDraft.capitalOccupied" /></el-form-item></el-col
                   ><el-col :span="6"><el-form-item label="合计金额"><div class="order-result-value">¥{{ orderTotalAmount.toLocaleString() }}</div></el-form-item></el-col
                   ><el-col :span="6"><el-form-item label="价保使用"
@@ -4439,21 +4444,23 @@
                   ><el-col :span="6"><el-form-item label="折扣使用"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.discount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div><el-input-number v-else v-model="orderDraft.discount" :min="0" :precision="2" :controls="false" class="order-money-input" /></el-form-item></el-col
                    ></template
                 ><template v-else
-                  ><el-col :span="6"><el-form-item label="销售账期（天）" required><div v-if="orderPageReadonly" class="order-readonly-value emphasized-day-value">{{ orderDraft.billTime }} 天</div><el-input v-else-if="orderUsesExistingContract" :model-value="String(orderDraft.billTime)" readonly class="order-derived-input"><template #suffix>天</template></el-input><el-input v-else :model-value="String(orderDraft.billTime)" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setOrderDayValue('billTime', $event)"><template #suffix>天</template></el-input></el-form-item></el-col
-                  ><el-col :span="6"><el-form-item label="发票类型" required><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.invoiceType === '专票' ? '增值税专用发票' : orderDraft.invoiceType === '普票' ? '增值税普通发票' : orderDraft.invoiceType || '—' }}</div><el-select v-else v-model="orderDraft.invoiceType" :disabled="orderUsesExistingContract"><el-option label="增值税专用发票" value="专票" /><el-option label="增值税普通发票" value="普票" /><el-option label="未开票" value="未开票" /></el-select></el-form-item></el-col
+                  ><el-col :span="6"><el-form-item label="销售账期（天）" required><div v-if="orderPageReadonly" class="order-readonly-value emphasized-day-value">{{ orderDraft.billTime }} 天</div><el-input v-else-if="orderFieldLocked('billTime')" :model-value="String(orderDraft.billTime)" readonly class="order-derived-input"><template #suffix>天</template></el-input><el-input v-else :model-value="String(orderDraft.billTime)" inputmode="numeric" maxlength="4" placeholder="请输入整数" @input="setOrderDayValue('billTime', $event)"><template #suffix>天</template></el-input></el-form-item></el-col
+                  ><el-col :span="6"><el-form-item label="发票类型" required><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.invoiceType === '专票' ? '增值税专用发票' : orderDraft.invoiceType === '普票' ? '增值税普通发票' : orderDraft.invoiceType || '—' }}</div><el-select v-else v-model="orderDraft.invoiceType" :disabled="orderFieldLocked('invoiceType')"><el-option label="增值税专用发票" value="专票" /><el-option label="增值税普通发票" value="普票" /></el-select></el-form-item></el-col
                   ><el-col :span="6"><el-form-item label="订单金额"><div class="order-result-value">¥{{ orderTotalAmount.toLocaleString() }}</div></el-form-item></el-col
                   ><el-col v-if="showCapitalOccupied" :span="6"><el-form-item label="是否占用资金" required><div v-if="orderPageReadonly" class="order-readonly-value">{{ orderDraft.capitalOccupied ? '是' : '否' }}</div><el-switch v-else v-model="orderDraft.capitalOccupied" /></el-form-item></el-col
                   ><el-col :span="6"><el-form-item label="预收分配到此订单金额"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.prepaymentAllocated || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div><el-input-number v-else v-model="orderDraft.prepaymentAllocated" :min="0" :precision="2" :controls="false" class="order-money-input" /></el-form-item></el-col
-                  ><el-col :span="6"><el-form-item label="返利"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.rebateAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div><el-input-number v-else v-model="orderDraft.rebateAmount" :min="0" :precision="2" :controls="false" class="order-money-input" /></el-form-item></el-col
-                  ><el-col :span="6"><el-form-item label="价保"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.priceProtection || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div><el-input-number v-else v-model="orderDraft.priceProtection" :min="0" :precision="2" :controls="false" class="order-money-input" /></el-form-item></el-col
-                   ><el-col :span="6"><el-form-item label="折扣"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.discount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div><el-input-number v-else v-model="orderDraft.discount" :min="0" :precision="2" :controls="false" class="order-money-input" /></el-form-item></el-col></template
+                  ><el-col v-if="orderPageReadonly" :span="6"><el-form-item label="返利"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.rebateAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div></el-form-item></el-col
+                  ><el-col :span="6"><el-form-item label="价保使用"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.priceProtection || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div><el-input-number v-else v-model="orderDraft.priceProtection" :min="0" :precision="2" :controls="false" class="order-money-input" /></el-form-item></el-col
+                   ><el-col v-if="orderPageReadonly" :span="6"><el-form-item label="折扣"><div v-if="orderPageReadonly" class="order-result-value">¥{{ Number(orderDraft.discount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</div></el-form-item></el-col></template
               ></el-row>
+              <el-form-item v-if="orderPageReadonly && orderDraft.type === 'sale' && activeOrderPage.data.dumpOrder && activeOrderPage.data.dumpIntoWarehouse" label="转储入库仓"><div class="order-readonly-value">{{ activeOrderPage.data.dumpIntoWarehouse }}</div></el-form-item>
+              <el-form-item v-if="orderPageReadonly && orderDraft.type === 'purchase' && ['产品导向分销', 'FA-囤货分销'].includes(orderDraft.businessType)" label="订单备注"><div class="order-readonly-value">{{ activeOrderPage.data.freightRemark || '—' }}</div></el-form-item>
               <div id="order-auto-tasks" class="order-auto-task-subsection">
                 <div class="subsection-heading order-auto-task-heading">后续任务</div>
                 <div class="order-auto-task-list">
                   <div class="sale-order-auto-task">
                     <div class="order-auto-task-label">自动生成对账单</div>
-                    <el-switch v-model="orderDraft.autoSettlement" :disabled="orderPageReadonly" />
+                    <el-switch v-model="orderDraft.autoSettlement" :disabled="orderPageReadonly && !canEditOrderStatement" />
                   </div>
                   <div class="sale-order-auto-task">
                     <div class="order-auto-task-label">{{ orderDraft.type === 'purchase' ? '自动生成付款草稿' : '自动生成收款通知' }}</div>
@@ -4512,9 +4519,8 @@
                 <el-table-column v-if="showOrderGoodsColumn('inboundQuantity')" label="已入库数量" width="120" align="right"><template #default="{ row }">{{ orderPageReadonly ? (row.inboundQuantity ?? 0) : '提交后生成' }}</template></el-table-column>
                 <el-table-column v-if="showOrderGoodsColumn('lastPurchasePrice')" label="上次采购单价" width="135" align="right"><template #default="{ row }">¥{{ Number(row.lastPurchasePrice || 0).toLocaleString() }}</template></el-table-column>
                 <el-table-column v-if="showOrderGoodsColumn('warehouseName')" label="入库仓库" width="165"><template #default="{ row }"><span v-if="orderPageReadonly">{{ row.warehouseName || '—' }}</span><el-select v-else v-model="row.warehouseName" size="small" placeholder="请选择入库仓库"><el-option label="成都中心仓" value="成都中心仓" /><el-option label="华东中转仓" value="华东中转仓" /><el-option label="深圳直发仓" value="深圳直发仓" /></el-select></template></el-table-column>
-                <el-table-column v-if="showOrderGoodsColumn('unit')" label="单位" width="90"><template #default>台</template></el-table-column>
-                <el-table-column v-if="orderDraft.huaweiReport && showOrderGoodsColumn('huaweiCode')" label="华为商品编码" width="145"><template #default="{ row }">{{ row.huaweiCode || '—' }}</template></el-table-column>
-                <el-table-column v-if="orderDraft.huaweiReport && showOrderGoodsColumn('huaweiEnabled')" label="启用华为报量" width="135"><template #default="{ row }">{{ row.huaweiEnabled ? '是' : '否' }}</template></el-table-column>
+                <el-table-column v-if="hasHuaweiShop && showOrderGoodsColumn('huaweiCode')" label="华为商品编码" width="145"><template #default="{ row }">{{ row.huaweiCode || '—' }}</template></el-table-column>
+                <el-table-column v-if="hasHuaweiShop && showOrderGoodsColumn('huaweiEnabled')" label="启用华为报量" width="135"><template #default="{ row }">{{ row.huaweiEnabled ? '是' : '否' }}</template></el-table-column>
                 <el-table-column v-if="showOrderGoodsColumn('remark')" label="备注" min-width="160"><template #default="{ row }">{{ row.remark || '—' }}</template></el-table-column>
               </template>
             </el-table>
@@ -4569,25 +4575,35 @@
               <el-form-item label="备注"><div v-if="orderPageReadonly" class="contract-readonly-value">{{ orderDraft.contractRemark || '—' }}</div><el-input v-else v-model="orderDraft.contractRemark" type="textarea" :rows="2" /></el-form-item>
             </el-form>
           </article>
+          <article v-if="showSavedOrderContract" id="order-saved-contract-info" class="section-card">
+            <SectionTitle :number="savedOrderContractNumber" title="订单合同信息" />
+            <el-form label-position="top"><el-row :gutter="16" class="order-field-grid order-saved-contract-fields">
+              <el-col v-for="field in savedOrderContractFields" :key="field.label" :span="6">
+                <el-form-item :label="field.label">
+                  <div class="order-readonly-value">{{ field.value }}<el-button v-if="field.copy && field.value !== '—'" link type="primary" @click="copySavedOrderContractValue(field.value)">复制</el-button></div>
+                </el-form-item>
+              </el-col>
+            </el-row></el-form>
+          </article>
           <article
             v-if="orderPageReadonly"
             id="order-followup-documents"
             class="section-card order-followup-documents"
           >
-            <SectionTitle :number="orderDraft.type === 'sale' ? (showGeneratedSaleContract ? '05' : '04') : '04'" title="后续业务单据" />
+            <SectionTitle :number="orderFollowupNumber" title="后续业务单据" />
             <p class="order-followup-summary">{{ orderDraft.type === 'purchase' ? '付款、结算、收票与退货' : '收款、结算、开票与退货' }}</p>
             <el-tabs v-model="purchaseRelatedTab" class="purchase-related-tabs">
               <template v-if="orderDraft.type === 'purchase'">
-              <el-tab-pane name="payment"><template #label><span class="purchase-progress-tab"><b>付款详情（2）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">已付 ¥100,000 / ¥299,000</small></span></template><el-table :data="purchasePaymentDetails" border size="small"><el-table-column prop="code" label="付款单号" min-width="150" fixed="left"><template #default="{ row }"><el-link type="primary">{{ row.code }}</el-link></template></el-table-column><el-table-column prop="status" label="付款单状态" width="110" /><el-table-column prop="amount" label="本次付款金额" width="140" align="right" /><el-table-column prop="planDate" label="计划付款日期" width="130" /><el-table-column prop="bank" label="供应商开户银行" min-width="180" /><el-table-column prop="account" label="供应商收款账号" min-width="180" /><el-table-column prop="remark" label="备注" min-width="150" /><el-table-column prop="creator" label="制单人" width="100" /><el-table-column prop="created" label="制单时间" width="160" /></el-table></el-tab-pane>
-              <el-tab-pane name="settlement"><template #label><span class="purchase-progress-tab"><b>结算详情（1）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">已结算 ¥299,000 / ¥299,000</small></span></template><el-table :data="purchaseSettlementDetails" border size="small"><el-table-column prop="code" label="结算单号" min-width="150" fixed="left"><template #default="{ row }"><el-link type="primary">{{ row.code }}</el-link></template></el-table-column><el-table-column prop="status" label="单据状态" width="100" /><el-table-column prop="spu" label="SPU" min-width="160" /><el-table-column prop="sku" label="SKU" min-width="180" /><el-table-column prop="quantity" label="数量" width="90" align="right" /><el-table-column prop="orderPrice" label="订单单价" width="120" align="right" /><el-table-column prop="checkPrice" label="对账单价" width="120" align="right" /><el-table-column prop="difference" label="对账差异" width="110" align="right" /><el-table-column prop="amount" label="结算金额" width="130" align="right" /><el-table-column prop="invoiceType" label="发票类型" width="120" /><el-table-column prop="creator" label="制单人" width="100" /><el-table-column prop="created" label="制单时间" width="160" /></el-table></el-tab-pane>
-              <el-tab-pane name="invoice"><template #label><span class="purchase-progress-tab"><b>收票详情（1）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">已收票 ¥120,000 / ¥299,000</small></span></template><el-table :data="purchaseInvoiceDetails" border size="small"><el-table-column prop="code" label="登记单号" min-width="150" fixed="left"><template #default="{ row }"><el-link type="primary">{{ row.code }}</el-link></template></el-table-column><el-table-column prop="status" label="单据状态" width="100" /><el-table-column prop="invoiceNo" label="发票号码" min-width="170" /><el-table-column prop="invoiceCode" label="发票代码" width="110" /><el-table-column prop="amount" label="本次登记金额" width="140" align="right" /><el-table-column prop="remark" label="备注" min-width="160" /><el-table-column prop="creator" label="制单人" width="100" /><el-table-column prop="created" label="制单时间" width="160" /></el-table></el-tab-pane>
-              <el-tab-pane name="return"><template #label><span class="purchase-progress-tab"><b>退货详情（0）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">暂无退货</small></span></template><el-empty description="当前采购订单暂无退货记录" :image-size="64" /></el-tab-pane>
+              <el-tab-pane name="payment"><template #label><span class="purchase-progress-tab"><b>付款详情（2）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">已付 ¥100,000 / ¥299,000</small></span></template><el-table :data="purchasePaymentDetails" border size="small"><el-table-column v-for="column in orderFollowupColumns('purchase', 'payment')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
+              <el-tab-pane name="settlement"><template #label><span class="purchase-progress-tab"><b>结算详情（1）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">已结算 ¥299,000 / ¥299,000</small></span></template><el-table :data="purchaseSettlementDetails" border size="small"><el-table-column v-for="column in orderFollowupColumns('purchase', 'settlement')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
+              <el-tab-pane name="invoice"><template #label><span class="purchase-progress-tab"><b>收票详情（1）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">已收票 ¥120,000 / ¥299,000</small></span></template><el-table :data="purchaseInvoiceDetails" border size="small"><el-table-column v-for="column in orderFollowupColumns('purchase', 'invoice')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
+              <el-tab-pane name="return"><template #label><span class="purchase-progress-tab"><b>退货详情（0）</b><small v-if="activeOrderPage.orderPageMode === 'detail'">暂无退货</small></span></template><el-table :data="[]" border size="small" empty-text="暂无退货记录"><el-table-column v-for="column in orderFollowupColumns('purchase', 'return')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
               </template>
               <template v-else>
-                <el-tab-pane name="receipt"><template #label><span class="purchase-progress-tab"><b>收款详情（2）</b><small>已收 ¥106,800 / ¥{{ orderTotalAmount.toLocaleString() }}</small></span></template><el-table :data="saleReceiptDetails" border size="small"><el-table-column prop="code" label="收款单号" min-width="160"><template #default="{ row }"><el-link type="primary">{{ row.code }}</el-link></template></el-table-column><el-table-column prop="status" label="状态" width="100" /><el-table-column prop="amount" label="收款金额" width="140" align="right" /><el-table-column prop="date" label="收款日期" width="130" /><el-table-column prop="creator" label="制单人" width="100" /></el-table></el-tab-pane>
-                <el-tab-pane name="settlement"><template #label><span class="purchase-progress-tab"><b>结算详情（1）</b><small>已结算 ¥178,000 / ¥{{ orderTotalAmount.toLocaleString() }}</small></span></template><el-table :data="saleSettlementDetails" border size="small"><el-table-column prop="code" label="结算单号" min-width="160"><template #default="{ row }"><el-link type="primary">{{ row.code }}</el-link></template></el-table-column><el-table-column prop="status" label="状态" width="100" /><el-table-column prop="amount" label="结算金额" width="140" align="right" /><el-table-column prop="created" label="制单时间" width="160" /></el-table></el-tab-pane>
-                <el-tab-pane name="invoice"><template #label><span class="purchase-progress-tab"><b>开票详情（1）</b><small>已开票 ¥120,000 / ¥{{ orderTotalAmount.toLocaleString() }}</small></span></template><el-table :data="saleInvoiceDetails" border size="small"><el-table-column prop="code" label="开票单号" min-width="160"><template #default="{ row }"><el-link type="primary">{{ row.code }}</el-link></template></el-table-column><el-table-column prop="invoiceNo" label="发票号码" min-width="170" /><el-table-column prop="amount" label="开票金额" width="140" align="right" /><el-table-column prop="status" label="状态" width="100" /></el-table></el-tab-pane>
-                <el-tab-pane name="return"><template #label><span class="purchase-progress-tab"><b>退货详情（0）</b><small>暂无退货</small></span></template><el-empty description="当前销售订单暂无退货记录" :image-size="64" /></el-tab-pane>
+                <el-tab-pane name="receipt"><template #label><span class="purchase-progress-tab"><b>收款详情（2）</b><small>已收 ¥106,800 / ¥{{ orderTotalAmount.toLocaleString() }}</small></span></template><el-table :data="saleReceiptDetails" border size="small"><el-table-column v-for="column in orderFollowupColumns('sale', 'receipt')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
+                <el-tab-pane name="settlement"><template #label><span class="purchase-progress-tab"><b>结算详情（1）</b><small>已结算 ¥178,000 / ¥{{ orderTotalAmount.toLocaleString() }}</small></span></template><el-table :data="saleSettlementDetails" border size="small"><el-table-column v-for="column in orderFollowupColumns('sale', 'settlement')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
+                <el-tab-pane name="invoice"><template #label><span class="purchase-progress-tab"><b>开票详情（1）</b><small>已开票 ¥120,000 / ¥{{ orderTotalAmount.toLocaleString() }}</small></span></template><el-table :data="saleInvoiceDetails" border size="small"><el-table-column v-for="column in orderFollowupColumns('sale', 'invoice')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
+                <el-tab-pane name="return"><template #label><span class="purchase-progress-tab"><b>退货详情（0）</b><small>暂无退货</small></span></template><el-table :data="[]" border size="small" empty-text="暂无退货记录"><el-table-column v-for="column in orderFollowupColumns('sale', 'return')" :key="column.prop" :prop="column.prop" :label="column.label" :min-width="column.width" :align="column.money ? 'right' : 'left'"><template #default="{ row }"><el-link v-if="column.prop === 'code'" type="primary" @click="ElMessage.info('演示单据，尚未接入真实单据详情')">{{ row[column.prop] || '—' }}</el-link><span v-else>{{ row[column.prop] ?? '—' }}</span></template></el-table-column></el-table></el-tab-pane>
               </template>
             </el-tabs>
           </article>
@@ -4596,7 +4612,7 @@
             id="order-customer-credit"
             class="section-card customer-credit-section"
           >
-            <SectionTitle :number="showGeneratedSaleContract ? '06' : '05'" title="客户资信信息" />
+            <SectionTitle :number="String(Number(orderFollowupNumber) + 1).padStart(2, '0')" title="客户资信信息" />
             <CustomerCreditPanel
               :snapshot="activeOrderPage.orderPageMode === 'audit'"
               @inspect="(label) => ElMessage.info(`查看${label}明细`)"
@@ -4612,6 +4628,10 @@
             ><el-button type="primary" @click="submitOrder"
               >提交审批</el-button
             >
+          </div>
+          <div v-if="orderDetailEditing && activeOrderPage.orderPageMode === 'detail'" class="bottom-actions">
+            <el-button @click="cancelOrderDetailModification">取消</el-button>
+            <el-button type="primary" @click="saveOrderDetailModification">保存修改</el-button>
           </div>
           <footer
             v-if="activeOrderPage.orderPageMode === 'audit'"
@@ -4639,7 +4659,6 @@
                     : '填写审批意见（选填）'
                 "
               />
-              <el-checkbox v-model="approvalFollowed">关注</el-checkbox>
               <el-button
                 v-if="approvalDecision !== 'return'"
                 type="primary"
@@ -4727,10 +4746,10 @@
         </aside>
       </section></Teleport
     >
-    <el-dialog v-model="supplierOrderCodesVisible" :title="orderPageReadonly ? '查看供应商订单号' : '修改供应商订单号'" width="620px" append-to-body>
+    <el-dialog v-model="supplierOrderCodesVisible" :title="canEditSupplierOrderCodes ? '修改供应商订单号' : '查看供应商订单号'" width="620px" append-to-body>
       <p class="supplier-order-code-tip">每行一条，可录入任意格式内容；默认页面只展示第一条。</p>
-      <el-input v-model="supplierOrderCodesDraft" type="textarea" :rows="9" :readonly="orderPageReadonly" placeholder="请输入供应商订单号，每行一条" />
-      <template #footer><el-upload v-if="!orderPageReadonly" action="#" :auto-upload="false" :show-file-list="false" accept=".txt,.csv" :on-change="handleSupplierOrderCodeImport"><el-button>批量导入</el-button></el-upload><el-button @click="supplierOrderCodesVisible = false">{{ orderPageReadonly ? '关闭' : '取消' }}</el-button><el-button v-if="!orderPageReadonly" type="primary" @click="saveSupplierOrderCodes">保存</el-button></template>
+      <el-input v-model="supplierOrderCodesDraft" type="textarea" :rows="9" :readonly="!canEditSupplierOrderCodes" placeholder="请输入供应商订单号，每行一条" />
+      <template #footer><el-upload v-if="canEditSupplierOrderCodes" action="#" :auto-upload="false" :show-file-list="false" accept=".txt,.csv" :on-change="handleSupplierOrderCodeImport"><el-button>批量导入</el-button></el-upload><el-button @click="supplierOrderCodesVisible = false">{{ canEditSupplierOrderCodes ? '取消' : '关闭' }}</el-button><el-button v-if="canEditSupplierOrderCodes" type="primary" @click="saveSupplierOrderCodes">保存</el-button></template>
     </el-dialog>
     <el-drawer v-model="contractSupplierVisible" title="供应商详情" size="460px" append-to-body>
       <p class="contract-supplier-placeholder">字段复用现供应商详情字段</p>
@@ -4793,51 +4812,23 @@ const RelatedTable = defineComponent({
   props: ["type"],
   setup(props) {
     const saleColumns = [
-      ["code", "单据编号", 150],
-      ["status", "单据状态", 100],
-      ["budgetCode", "关联预算单", 150],
-      ["customer", "客户", 170],
-      ["commerceName", "往来单位工商名称", 180],
-      ["businessType", "业务类型", 120],
-      ["businessUnit", "业务单元", 120],
-      ["salesman", "销售责任人", 110],
-      ["billTime", "账期(天)", 90, "right"],
-      ["department", "部门", 110],
+      ["index", "序号", 70],
+      ["code", "销售订单编号", 180],
+      ["salesman", "业务员", 110],
       ["created", "制单时间", 160],
-      ["invoiceType", "发票类型", 110],
+      ["approvedAt", "审核完成时间", 160],
+      ["sku", "商品SKU", 220],
       ["amount", "订单金额", 130, "right"],
-      ["outboundAmount", "已发货金额", 130, "right"],
-      ["invoiceAmount", "发票金额", 130, "right"],
-      ["paidAmount", "已收款金额", 130, "right"],
-      ["creator", "制单人", 100],
-      ["remark", "备注", 150],
     ];
     const purchaseColumns = [
-      ["code", "单据编号", 150],
-      ["directDelivery", "是否直发订单", 110],
-      ["status", "单据状态", 100],
-      ["budgetCode", "关联预算单", 150],
-      ["businessType", "业务类型", 120],
-      ["businessUnit", "业务单元", 120],
-      ["supplier", "供应商", 170],
-      ["commerceName", "往来单位工商名称", 180],
-      ["salesman", "业务员", 100],
-      ["purchaseOwner", "采购责任人", 110],
-      ["saleOwner", "销售责任人", 110],
-      ["billTime", "账期(天)", 90, "right"],
-      ["department", "部门", 110],
+      ["index", "序号", 70],
+      ["code", "单据编号", 180],
+      ["salesman", "业务员", 110],
+      ["entity", "合同签署主体", 220],
       ["created", "制单时间", 160],
-      ["invoiceType", "发票类型", 110],
+      ["status", "订单状态", 110],
+      ["sku", "商品SKU", 220],
       ["amount", "订单金额", 130, "right"],
-      ["priceProtection", "价保", 120, "right"],
-      ["discount", "折扣", 120, "right"],
-      ["returnAmount", "退货金额", 130, "right"],
-      ["inboundAmount", "入库金额", 130, "right"],
-      ["invoiceAmount", "发票金额", 130, "right"],
-      ["paidAmount", "订单已付金额", 140, "right"],
-      ["payStatus", "付款状态", 100],
-      ["creator", "制单人", 100],
-      ["remark", "备注", 150],
     ];
     const contractColumns = [
       ["code", "合同编号", 180],
@@ -4848,7 +4839,7 @@ const RelatedTable = defineComponent({
     ];
     const saleRows = [
       {
-        code: "XSDD-202608-286", status: "已完成", contractSituation: "已签合同",
+        code: "XSDD-202608-286", sku: "ThinkPad X1 Carbon Ultra 7 / 32G / 1TB", approvedAt: "2026-08-21 10:20", status: "已完成", contractSituation: "已签合同",
         budgetCode: "YSGL-202608-02660", customer: "成都星海科技有限公司",
         commerceName: "成都星海科技有限公司", businessType: "产品导向分销",
         businessUnit: "西南业务部", salesman: "张晨", billTime: 30,
@@ -4857,7 +4848,7 @@ const RelatedTable = defineComponent({
         invoiceAmount: "¥268,000.00", paidAmount: "¥268,000.00", creator: "李然", remark: "—",
       },
       {
-        code: "XSDD-202608-281", status: "审批中", contractSituation: "待签合同",
+        code: "XSDD-202608-281", sku: "ThinkBook 16+ Ultra 5 / 32G / 1TB", approvedAt: "—", status: "审批中", contractSituation: "待签合同",
         budgetCode: "YSGL-202608-02660", customer: "成都星海科技有限公司",
         commerceName: "成都星海科技有限公司", businessType: "产品导向分销",
         businessUnit: "西南业务部", salesman: "张晨", billTime: 30,
@@ -4867,7 +4858,7 @@ const RelatedTable = defineComponent({
       },
     ];
     const purchaseRows = [{
-      code: "CGDD-202608-103", contractSituation: "已签合同", directDelivery: "否",
+      code: "CGDD-202608-103", sku: "ThinkPad X1 Carbon Ultra 7 / 32G / 1TB", contractSituation: "已签合同", directDelivery: "否",
       status: "待入库", budgetCode: "YSGL-202608-02660", businessType: "产品导向分销",
       businessUnit: "西南业务部", entity: "四川科瑞供应链管理有限公司",
       supplier: "四川智联商贸有限公司", commerceName: "四川智联商贸有限公司",
@@ -4888,6 +4879,7 @@ const RelatedTable = defineComponent({
       }, () => (props.type === "销售订单" ? saleColumns : props.type === "采购订单" ? purchaseColumns : contractColumns)
         .map(([prop, label, width, align]) => {
           const columnProps = { prop, label, minWidth: width, align, showOverflowTooltip: true };
+          if (prop === "index") return h(resolveComponent("el-table-column"), { ...columnProps, type: "index" });
           if (prop === "code" && (props.type === "销售订单" || props.type === "采购订单")) {
             return h(resolveComponent("el-table-column"), columnProps, {
               default: ({ row }) => h(resolveComponent("el-link"), {
@@ -5007,6 +4999,9 @@ const orderKeyword = ref(""),
 const saleOrderRows = ref([
   {
     code: "XSDD-202608-02816",
+    isFrameworkAgreement: 0, isContractApproved: 1, isConfidential: 0,
+    contractAddress: "演示合同评审链接-XSHT-202608-00020", contractName: "销售合同示例",
+    signTime: "2026-08-20", contractRemark: "演示保存的合同备注",
     status: "审批中",
     contractSituation: "有单项合同",
     budgetCode: "YSGL-202608-02660",
@@ -5044,6 +5039,7 @@ const saleOrderRows = ref([
   },
   {
     code: "XSDD-202608-02792",
+    isFrameworkAgreement: 1, frameworkAgreementCode: "KJXY-2026-0086",
     status: "待发货",
     contractSituation: "适用框架协议",
     budgetCode: "YSGL-202608-02658",
@@ -5092,6 +5088,9 @@ const saleOrderRows = ref([
 const purchaseOrderRows = ref([
   {
     code: "CGDD-202608-00103",
+    isFrameworkAgreement: 0, isContractApproved: 1, isConfidential: 0,
+    contractAddress: "演示合同评审链接-CGHT-202608-00192", contractName: "采购合同示例",
+    signTime: "2026-08-20", contractRemark: "演示保存的合同备注",
     contractSituation: "系统生成合同",
     directDelivery: "否",
     status: "待入库",
@@ -5174,7 +5173,6 @@ const keyword = ref(""),
   relatedTab = ref("sale"),
   approvalComment = ref("");
 const approvalDecision = ref("approve");
-const approvalFollowed = ref(false);
 const approvalOperationRemark = ref("");
 const approvalSubmitting = ref(false);
 const approvalReturnNodeRows = reactive([
@@ -5419,6 +5417,7 @@ const contractChangeTerms = reactive({
   paymentDate: "2026-09-20",
 });
 const contractChangeFullInfoExpanded = ref([]);
+const contractChangeOtherFiles = ref([]);
 const activeBudgetChangeRecord = ref("YSGX-202609-00002");
 const contractBudgetChangeRecords = ref([
   {
@@ -5596,6 +5595,7 @@ const activeContractHistoryRecord = ref("");
 const contractChangeRecords = ref([
   {
     code: "HTBG-202609-00001",
+    changeSealStatus: "未用印",
     sourceContractCode: "CGHT-202608-00192",
     changedContractCode: "CGHT-202608-00192-BG01",
     status: "审批中",
@@ -5671,6 +5671,7 @@ const contractChangeRecords = ref([
   },
   {
     code: "HTBG-202609-00002",
+    changeSealStatus: "已用印",
     sourceContractCode: "XSHT-202608-00021",
     changedContractCode: "XSHT-202608-00021-BG01",
     status: "已生效",
@@ -5739,6 +5740,7 @@ const currentContractDetailModule = ref(0);
 const contractRows = ref([
   {
     code: "HTBG-202609-00001",
+    changeSealStatus: "未用印",
     sourceContractCode: "CGHT-202608-00192",
     documentType: "change",
     documentTypeLabel: "变更合同",
@@ -5780,6 +5782,7 @@ const contractRows = ref([
   },
   {
     code: "HTBG-202609-00002",
+    changeSealStatus: "已用印",
     sourceContractCode: "XSHT-202608-00021",
     documentType: "change",
     documentTypeLabel: "变更合同",
@@ -5951,6 +5954,21 @@ const contractDraft = reactive({
   autoCreateSaleOrder: true,
   createPurchaseOrder: true,
 });
+const contractPurchaseSourceIsSales = computed(() =>
+  ["订单导向分销", "FA以销定采", "FA-以销定采", "项目A", "项目B", "A类", "B类"].includes(contractDraft.budget?.type),
+);
+const contractPurchaseSupplierLocked = computed(() =>
+  !contractPurchaseSourceIsSales.value && Boolean(contractDraft.budget?.supplier),
+);
+const contractPurchaseOwnerLocked = computed(() =>
+  !contractPurchaseSourceIsSales.value && Boolean(contractDraft.budget?.purchaseResponsiblePeople || contractDraft.budget?.owner),
+);
+const contractPurchaseSupplierOptions = computed(() =>
+  [...new Set([contractDraft.enterprise, ...budgets.value.map(row => row.supplier)].filter(Boolean))],
+);
+const contractPurchaseOwnerOptions = computed(() =>
+  [...new Set([contractDraft.responsible, ...budgets.value.map(row => row.purchaseResponsiblePeopleName || row.owner)].filter(Boolean))],
+);
 const contractFiles = ref([
   {
     name: "采购合同正文.pdf",
@@ -6088,7 +6106,9 @@ const orderDraft = reactive({
   purchaseSalesman: "张晨",
   responsiblePerson: "李然",
   salesDurationDays: 30,
-  huaweiReport: false,
+  hwShopConfigId: "",
+  hwShopName: "",
+  hwShopNo: "",
   businessLine: "西南业务部",
   billTime: 30,
   invoiceType: "专票",
@@ -6152,6 +6172,27 @@ const supplierOrderCodesVisible = ref(false);
 const supplierOrderCodesDraft = ref("");
 const purchaseRelatedTab = ref("payment");
 const orderValidationTriggered = ref(false);
+function orderFollowupColumns(direction, kind) {
+  const common = [["remark", "备注"], ["creator", "制单人"], ["created", "制单时间"]];
+  const settlement = [
+    ["code", "结算单号"], ["spu", "SPU"], ["sku", "SKU"], ["specModel", "配置说明"],
+    ["invoiceType", "发票类型"], ["amount", "订单结算金额"], ["quantity", "数量"],
+    ["orderPrice", "订单单价"], ["checkPrice", "对账单价"], ["difference", "对账差异"], ...common,
+  ];
+  const definitions = {
+    payment: [["code", "付款/调款单号"], ["amount", "订单付款金额"], ["status", "付款单状态"], ["bank", "供应商开户银行"], ["account", "客户银行账号"], ["planDate", "计划到账日期"], ...common],
+    receipt: [["code", "认款/调款单号"], ["amount", "订单收款金额"], ["status", "单据状态"], ["account", "收款账户"], ["method", "收款方式"], ["date", "到账日期"], ...common],
+    settlement,
+    invoice: direction === "purchase"
+      ? [["code", "登记单号"], ["amount", "订单本次登记金额"], ["invoiceNo", "发票号码"], ["invoiceCode", "发票代码"], ["status", "单据状态"], ...common]
+      : [["code", "开票单号"], ["amount", "订单本次开票金额"], ["invoiceTitle", "开票抬头"], ["taxNo", "税号"], ["status", "单据状态"], ...common],
+    return: [["code", "退货单号"], ["spu", "SPU"], ["sku", "SKU"], ["specModel", "配置说明"], ["quantity", "申请退货数量"], [direction === "purchase" ? "outboundQuantity" : "inboundQuantity", direction === "purchase" ? "已出库数量" : "已入库数量"], ["price", "单价"], ["amount", "退货金额"], ["remark", "退货备注"], ["creator", "制单人"], ["created", "制单时间"]],
+  };
+  return definitions[kind].map(([prop, label]) => ({
+    prop, label, width: ["spu", "sku", "specModel", "bank", "account", "invoiceTitle", "taxNo"].includes(prop) ? 180 : ["code", "created"].includes(prop) ? 170 : 140,
+    money: ["amount", "price", "orderPrice", "checkPrice", "difference"].includes(prop),
+  }));
+}
 const purchasePaymentDetails = ref([
   { code: "FKD-202609-0018", status: "已付款", amount: "¥100,000.00", planDate: "2026-09-12", bank: "中国建设银行成都高新支行", account: "6217 **** **** 8821", remark: "首期货款", creator: "张晨", created: "2026-09-08 10:30" },
   { code: "FKD-202609-0021", status: "待付款", amount: "¥199,000.00", planDate: "2026-09-30", bank: "中国建设银行成都高新支行", account: "6217 **** **** 8821", remark: "剩余货款", creator: "张晨", created: "2026-09-08 11:10" },
@@ -6390,6 +6431,7 @@ const productOptions = ref([
 ]);
 const businessTypes = [
   "产品导向分销",
+  "订单导向分销",
   "FA以销定采",
   "FA囤货",
   "项目A类",
@@ -6401,6 +6443,7 @@ const businessTypeCascaderOptions = [
     label: "分销业务",
     children: [
       { value: "产品导向分销", label: "产品导向分销" },
+      { value: "订单导向分销", label: "订单导向分销" },
     ],
   },
   {
@@ -6422,6 +6465,7 @@ const businessTypeCascaderOptions = [
 ];
 const businessTypeMeta = {
   产品导向分销: ["distribution", "分销业务", "产品导向分销"],
+  订单导向分销: ["distribution", "分销业务", "订单导向分销"],
   FA以销定采: ["fa", "FA业务", "FA-以销定采"],
   FA囤货: ["fa", "FA业务", "FA-囤货分销"],
   项目A: ["project", "项目业务", "项目A类"],
@@ -6470,6 +6514,10 @@ const listColumns = [
   { prop: "profitDesc", label: "利润说明", width: 130 },
 ];
 const businessTypeConfigs = {
+  订单导向分销: {
+    description: "以销定采，依据销售需求组织采购",
+    fields: [{ key: "projectRebate", label: "是否属于项目后返行单", kind: "switch" }],
+  },
   产品导向分销: {
     description: "围绕商品备货与预期销售进行预算",
     fields: [
@@ -6565,7 +6613,7 @@ const currentTypeConfig = computed(
   () => businessTypeConfigs[form.type] || businessTypeConfigs.产品导向分销,
 );
 const isSalesBudgetType = computed(() =>
-  ["FA以销定采", "FA-以销定采", "项目A", "项目B", "A类", "B类"].includes(form.type),
+  ["订单导向分销", "FA以销定采", "FA-以销定采", "项目A", "项目B", "项目A类", "项目B类", "A类", "B类"].includes(form.type),
 );
 const isStockBudgetType = computed(() => !isSalesBudgetType.value);
 const robotOrderSuppliers = ["大联想伙伴网", "联想", "追觅", "翰林汇"];
@@ -6601,13 +6649,11 @@ const canonicalBudgetGoodsType = computed(
     })[form.type] || form.type,
 );
 const budgetGoodsUsesExternal = computed(() =>
-  ["FA以销定采", "项目A类", "项目B类"].includes(
+  ["订单导向分销", "FA以销定采", "项目A类", "项目B类"].includes(
     canonicalBudgetGoodsType.value,
   ),
 );
-const budgetGoodsShowCurrentStock = computed(
-  () => canonicalBudgetGoodsType.value !== "项目B类",
-);
+const budgetGoodsShowCurrentStock = computed(() => true);
 const budgetGoodsShowSaleCycle = computed(() =>
   ["产品导向分销", "FA-囤货分销"].includes(canonicalBudgetGoodsType.value),
 );
@@ -6793,11 +6839,24 @@ const budgetReminders = computed(() => {
   return items;
 });
 const budgetMarginRateWarningLine = 15;
+const budgetValidationTriggered = ref(false);
+const budgetMaxSaleCycle = computed(() =>
+  isEditing.value ? Math.max(0, ...goods.value.map(row => Number(row.saleCycle) || 0))
+    : (form.saleDays ?? Math.max(0, ...goods.value.map(row => Number(row.saleCycle) || 0))),
+);
+const budgetProfitDescriptionRequired = computed(() => {
+  const rate = Number.parseFloat(metrics.value.find(item => item.label === "预期毛利率")?.value);
+  return Number.isFinite(rate) && (rate < 0 || rate > 100);
+});
+const budgetProfitDescriptionError = computed(() =>
+  budgetValidationTriggered.value && budgetProfitDescriptionRequired.value && !form.profitDesc?.trim()
+    ? "当前毛利率小于0或大于100%，请填写利润说明" : "",
+);
 function isBudgetMarginRateAbnormal(value) {
   const rate = typeof value === "number" ? value : Number.parseFloat(String(value ?? "").replace("%", ""));
   return Number.isFinite(rate) && rate < budgetMarginRateWarningLine;
 }
-const budgetSummaryMetrics = computed(() => metrics.value.filter(item => ["预计销售收入", "预计毛利", "预计毛利率"].includes(item.label)));
+const budgetSummaryMetrics = computed(() => metrics.value.filter(item => ["预计销售收入", "预计毛利", "预期毛利率"].includes(item.label)));
 const metrics = computed(() => {
   const cost = goods.value.reduce(
       (s, x) => s + x.purchaseQuantity * x.purchaseAmount,
@@ -6861,7 +6920,7 @@ const metrics = computed(() => {
       rule: "计算方式：预计销售收入－预计采购成本－使用库存商品成本＋预提价保、奖励总额＋项目单毛利回补总额。",
     },
     {
-      label: "预计毛利率",
+      label: "预期毛利率",
       value: marginRate !== null ? `${marginRate.toFixed(2)}%` : "—",
       note: isBudgetMarginRateAbnormal(marginRate) ? `低于${budgetMarginRateWarningLine}%预警线` : "",
       warning: isBudgetMarginRateAbnormal(marginRate),
@@ -6872,7 +6931,7 @@ const metrics = computed(() => {
       value: monthAvgRate !== null ? `${monthAvgRate.toFixed(2)}%` : "—",
       note: "",
       warning: false,
-      rule: "计算方式：预计毛利率 ÷〔（资金占用天数）÷30〕。产品导向及囤货场景的资金占用天数＝最长销售周期－采购账期；以销定采及项目场景＝销售账期－采购账期。周期差≤0或预计毛利率≤0时显示“—”，结果保留2位小数。",
+      rule: "计算方式：预期毛利率 ÷〔（资金占用天数）÷30〕。产品导向及囤货场景的资金占用天数＝最长销售周期－采购账期；以销定采及项目场景＝销售账期－采购账期。周期差≤0或预期毛利率≤0时显示“—”，结果保留2位小数。",
     },
   ];
 });
@@ -7095,6 +7154,26 @@ const formatContractChangeDifference = value => {
   if (amount < 0) return `-${formatContractMoney(Math.abs(amount))}`;
   return formatContractMoney(0);
 };
+const canEditBudgetGoodsStructure = computed(() =>
+  mode.value !== "edit" || ![1, 2].includes(documentData.editType),
+);
+function budgetFieldLocked(key) {
+  if (mode.value !== "edit") return false;
+  const editType = documentData.editType ?? 3;
+  const fieldKey = ({ capitalOccupied: "isAdvancePayment", projectRebate: "isBelongToAfterProjectOrder" })[key] || key;
+  if (editType === 2) return fieldKey !== "businessTag";
+  if (editType === 1) return !["salePurchaseEnterpriseId", "billTime", "profitDesc", "other", "businessTag"].includes(fieldKey);
+  return false;
+}
+function budgetGoodsFieldLocked(row, key) {
+  if (mode.value !== "edit") return false;
+  const sourceKey = ({ priceProtectionDate: "arriveDate", rewardDate: "rewardArriveDate" })[key] || key;
+  if (row.purchaseStatusValue === 1 || row.purchaseContractStatusValue === 1 || documentData.editType === 2) return true;
+  const allowed = row.canChangeSkuDictList ??
+    ((row.saleStatusValue === 1 || row.saleContractStatusValue === 1 || documentData.editType === 1)
+      ? ["purchaseQuantity", "purchaseAmount", "numberStockUsed", "inPriceStockUsed", "safeAmount", "arriveDate", "rewardAmount", "rewardArriveDate"] : null);
+  return Array.isArray(allowed) && !allowed.includes(sourceKey);
+}
 const budgetEditOriginalGoods = [
   {
     originalPurchaseQuantity: 28,
@@ -7150,6 +7229,12 @@ const contractChangeOriginalAmount = computed(() => {
     "¥380,000.00";
   return Number(String(raw).replace(/[¥,]/g, "")) || 380000;
 });
+const contractChangeOriginalInfo = computed(() =>
+  activeContractChangePage.value?.data?.originalContractSnapshot || {},
+);
+const contractChangeOriginalNetAmount = computed(() =>
+  contractChangeOriginalAmount.value / (1 + (Number.parseFloat(contractChangeOriginalInfo.value.taxRate) || 0) / 100),
+);
 const contractChangeOriginalSignedAmount = computed(() => {
   const raw = activeContractChangePage.value?.data?.originalSignedAmount ||
     activeContractChangePage.value?.data?.changeBeforeAmount ||
@@ -7233,8 +7318,7 @@ const contractChangeNetAmount = computed(() => {
   return contractChangeAmount.value / (1 + rate / 100);
 });
 const contractChangeFieldDifferenceRows = computed(() => {
-  const isPurchase = activeContractChangePage.value?.data?.type === "purchase";
-  const originalRate = 13;
+  const originalRate = Number.parseFloat(contractChangeOriginalInfo.value.taxRate) || 0;
   const currentRate = Number.parseFloat(contractChangeTerms.taxRate) || 0;
   const originalAmount = contractChangeOriginalAmount.value;
   const currentAmount = ["create", "edit"].includes(activeContractChangePage.value?.contractChangePageMode)
@@ -7242,13 +7326,8 @@ const contractChangeFieldDifferenceRows = computed(() => {
     : contractChangeAfterAmount.value;
   const originalNetAmount = originalAmount / (1 + originalRate / 100);
   const currentNetAmount = currentAmount / (1 + currentRate / 100);
-  const originalPayWay = isPurchase ? "货到付款" : "先款后货";
-  const originalBillTime = String(activeContractChangePage.value?.data?.billTime || 30);
-  const originalSettlement = isPurchase
-    ? "到货验收后30个工作日内支付100%货款"
-    : "合同约定期限内回款";
-  const originalFileMode = "上传合同";
-  const currentFileMode = contractChangeFileMode.value === "framework" ? "适用框架协议" : "上传合同";
+  const originalFileMode = contractChangeOriginalInfo.value.contractMode === "generated" ? "系统生成合同" : "上传合同";
+  const currentFileMode = contractChangeFileMode.value === "generated" ? "系统生成合同" : contractChangeFileMode.value === "framework" ? "适用框架协议" : "上传合同";
   const moneyRow = (field, originalValue, afterValue) => ({
     field,
     originalValue: formatContractMoney(originalValue),
@@ -7268,10 +7347,6 @@ const contractChangeFieldDifferenceRows = computed(() => {
     moneyRow("合同总金额（含税）", originalAmount, currentAmount),
     moneyRow("合同总金额（不含税）", originalNetAmount, currentNetAmount),
     moneyRow("合同税额", originalAmount - originalNetAmount, currentAmount - currentNetAmount),
-    textRow("合同税率情况", `${originalRate}%`, contractChangeTerms.taxRate),
-    textRow("付款方式", originalPayWay, contractChangeTerms.payWay),
-    textRow(isPurchase ? "采购账期" : "销售账期", `${originalBillTime}天`, `${contractChangeTerms.billTime}天`),
-    textRow("货款结算", originalSettlement, contractChangeTerms.settlement),
   ].filter(row => row.changed);
 });
 function contractChangeFieldDifferenceCellClassName({ row, column }) {
@@ -7324,6 +7399,10 @@ const contractChangeDocumentCode = computed(() =>
     ? activeContractChangePage.value.data.code
     : "HTBG-202609-00001"),
 );
+const contractChangeSealStatus = computed(() => {
+  const row = activeContractChangePage.value?.data;
+  return row?.currentContractChange?.sealStatus || row?.changeSealStatus || "";
+});
 const contractChangeStatus = computed(() => {
   const mode = activeContractChangePage.value?.contractChangePageMode;
   if (["create", "edit"].includes(mode)) return "编辑中";
@@ -7418,6 +7497,7 @@ const activeContractSourceOrder = computed(() => {
     autoPaymentNotice: sourceOrder.autoPaymentNotice || "—",
     businessUnit: sourceOrder.businessUnit || "—",
     priceProtection: sourceOrder.priceProtection || "¥0.00",
+    province: sourceOrder.province || sourceOrder.provinceCityDistrict || contract.shippingAddressList?.[0]?.provinceCityDistrict || "—",
     tags: sourceOrder.tags || [],
     remark: sourceOrder.remark || "—",
     attachment: sourceOrder.attachment || "—",
@@ -7487,6 +7567,25 @@ const activeOrderPage = computed(() => {
 const orderPageReadonly = computed(() =>
   ["detail", "audit"].includes(activeOrderPage.value?.orderPageMode),
 );
+// 演示登录人为张晨；修改能力须同时满足入口、制单人及原单据状态。
+const orderDetailEditing = ref(false);
+watch(activeTab, () => { orderDetailEditing.value = false; });
+let orderDetailModificationSnapshot = null;
+const orderDetailCanModify = computed(() => {
+  const page = activeOrderPage.value;
+  if (page?.orderPageMode !== "detail" || orderDraft.creator !== "张晨") return false;
+  if (page.data.source === 1 || page.data.isBeforeSwitching) return false;
+  const status = page.data.statusValue ?? ({
+    待出库: 2, 待发货: 2, 待入库: 2, 出库中: 3, 入库中: 3,
+    完成: 4, 已完成: 4, 关单: 9,
+  }[page.data.status]);
+  return [2, 3, 4, 9].includes(status);
+});
+const canEditOrderStatement = computed(() => orderDetailCanModify.value && orderDetailEditing.value);
+const canEditSupplierOrderCodes = computed(() =>
+  !orderPageReadonly.value ||
+  (canEditOrderStatement.value && (activeOrderPage.value.data.statusValue === 2 || activeOrderPage.value.data.status === "待入库")),
+);
 const orderGoodsDemoRows = [
   { spuName: "Dell Latitude 5440 笔记本", skuCode: "DL-5440-I5-16-512", skuName: "Latitude 5440 i5 / 16G / 512G", specModel: "i5 / 16G / 512G SSD", purchaseQuantity: 5, purchaseAmount: 4400, lastPurchasePrice: 4350, salePrice: 5000, discountPrice: 4900, limitPrice: 4800, stock: 12, goodsStatus: "正常", warehouseName: "成都中心仓", firstInboundDate: "2026-09-20", turnoverMonths: 1, inboundQuantity: 5 },
   { spuName: "HP ProBook 450 G10 笔记本", skuCode: "HP-450G10-I5-16", skuName: "ProBook 450 G10 i5 / 16G / 512G", specModel: "i5 / 16G / 512G SSD", purchaseQuantity: 4, purchaseAmount: 5300, lastPurchasePrice: 5200, salePrice: 6000, discountPrice: 5850, limitPrice: 5700, stock: 9, goodsStatus: "正常", warehouseName: "成都中心仓", firstInboundDate: "2026-09-20", turnoverMonths: 1, inboundQuantity: 4 },
@@ -7500,15 +7599,27 @@ const activeOrderGoods = computed(() =>
     ? [...goods.value, ...orderGoodsDemoRows]
     : goods.value,
 );
-const huaweiReportingEnabled = true;
-const showHuaweiReporting = computed(
-  () =>
-    orderDraft.type === "purchase" &&
-    huaweiReportingEnabled &&
-    activeOrderGoods.value.some(
-      (row) => row.huaweiCode || /华为|Huawei/i.test(`${row.spuName || ""}${row.skuName || ""}`),
-    ),
-);
+// Prototype-only choices; actual shops come from the existing shop configuration.
+const huaweiShopOptions = [{ id: "demo-hw-shop-1", shopName: "演示店铺", shopNo: "DEMO001" }];
+const showHuaweiReporting = computed(() => orderDraft.type === "purchase");
+const hasHuaweiShop = computed(() => Boolean(orderDraft.hwShopConfigId));
+const huaweiShopDisplay = computed(() => {
+  if (!hasHuaweiShop.value) return "—";
+  const shop = huaweiShopOptions.find(item => item.id === orderDraft.hwShopConfigId);
+  const name = orderDraft.hwShopName || shop?.shopName;
+  const no = orderDraft.hwShopNo || shop?.shopNo;
+  return name && no ? `${name}-${no}` : name || no || "—";
+});
+function handleHuaweiShopChange(id) {
+  const shop = huaweiShopOptions.find(item => item.id === id);
+  orderDraft.hwShopName = shop?.shopName || "";
+  orderDraft.hwShopNo = shop?.shopNo || "";
+}
+function loadHuaweiShop(source = {}) {
+  orderDraft.hwShopConfigId = source.hwShopConfigId ?? "";
+  orderDraft.hwShopName = source.hwShopName || "";
+  orderDraft.hwShopNo = source.hwShopNo || "";
+}
 const orderGoodsDefaultVisibleCount = 5;
 const orderGoodsExpanded = ref(false);
 const visibleOrderGoods = computed(() => {
@@ -7535,14 +7646,13 @@ const purchaseOrderGoodsColumnOptions = [
   { key: "inboundQuantity", label: "已入库数量" },
   { key: "lastPurchasePrice", label: "上次采购单价" },
   { key: "warehouseName", label: "入库仓库" },
-  { key: "unit", label: "单位" },
   { key: "huaweiCode", label: "华为商品编码", huaweiOnly: true },
   { key: "huaweiEnabled", label: "启用华为报量", huaweiOnly: true },
   { key: "remark", label: "备注" },
 ];
 const defaultOrderGoodsColumns = {
   sale: ["limitPrice", "discountPrice", "inventorySource", "occupiedStock", "outboundWarehouse"],
-  purchase: ["firstInboundDate", "turnoverMonths", "inboundQuantity", "lastPurchasePrice", "warehouseName", "unit"],
+  purchase: ["firstInboundDate", "turnoverMonths", "inboundQuantity", "lastPurchasePrice", "warehouseName"],
 };
 const orderGoodsColumnPreferences = reactive({
   sale: [...defaultOrderGoodsColumns.sale],
@@ -7550,7 +7660,7 @@ const orderGoodsColumnPreferences = reactive({
 });
 const orderGoodsColumnOptions = computed(() => {
   const options = orderDraft.type === "purchase" ? purchaseOrderGoodsColumnOptions : saleOrderGoodsColumnOptions;
-  return options.filter((item) => !item.huaweiOnly || orderDraft.huaweiReport);
+  return options.filter((item) => !item.huaweiOnly || hasHuaweiShop.value);
 });
 const selectedOrderGoodsColumns = computed({
   get: () => orderGoodsColumnPreferences[orderDraft.type] || [],
@@ -7571,6 +7681,7 @@ const orderBusinessTypeCascaderOptions = [
     label: "分销业务",
     children: [
       { value: "产品导向分销", label: "产品导向分销" },
+      { value: "订单导向分销", label: "订单导向分销" },
     ],
   },
   {
@@ -7592,6 +7703,7 @@ const orderBusinessTypeCascaderOptions = [
 ];
 const orderBusinessParentMap = {
   产品导向分销: ["distribution", "分销业务"],
+  订单导向分销: ["distribution", "分销业务"],
   "FA-以销定采": ["fa", "FA业务"],
   "FA-囤货分销": ["fa", "FA业务"],
   A类: ["project", "项目业务"],
@@ -7608,13 +7720,16 @@ const orderBusinessTypeDisplay = computed(() => {
   return `${parent} / ${orderDraft.businessType}`;
 });
 const saleCreationMethodRules = {
+  订单导向分销: [
+    ["contract", "通过合同新建订单"],
+    ["budget_later", "通过预算新建订单，后补合同"],
+    ["budget_no_contract", "通过预算新建订单，无需合同"],
+  ],
   产品导向分销: [
     ["joint_audit", "合同和订单一起审核"],
     ["order_first", "先提交订单，后补合同"],
     ["contract_first", "先提交合同，订单暂存草稿"],
     ["contract", "通过合同新建订单"],
-    ["budget_later", "通过预算新建订单，后补合同"],
-    ["budget_no_contract", "通过预算新建订单，无需合同"],
     ["no_contract", "仅审核订单，无需合同"],
   ],
   "FA-以销定采": [
@@ -7640,6 +7755,7 @@ const saleCreationMethodRules = {
   ],
 };
 const purchaseCreationMethodRules = {
+  订单导向分销: [["contract", "通过合同新建订单"]],
   产品导向分销: [["contract", "通过合同新建订单"]],
   "FA-以销定采": [
     ["contract", "通过合同新建订单"],
@@ -7659,7 +7775,70 @@ const orderCreationMethodDisplay = computed(
       (item) => item.value === orderDraft.creationMethod,
     )?.label || "—",
 );
-const orderUsesExistingContract = computed(() => orderDraft.creationMethod === "contract");
+const orderUsesExistingContract = computed(() => orderDraft.creationMethod === "contract" && !!orderDraft.contractCode);
+function orderFieldLocked(field) {
+  const page = activeOrderPage.value;
+  const data = page?.data || {};
+  if (data.isModify) return true;
+  const hasBudget = !!orderDraft.budgetCode;
+  const hasContract = !!orderDraft.contractCode;
+  const stockType = ["产品导向分销", "FA-囤货分销"].includes(orderDraft.businessType);
+  if (orderDraft.type === "purchase") {
+    if (field === "partyName") return hasContract || (hasBudget && orderDraft.entrySource !== "budget" && stockType);
+    if (field === "ownerName") return hasBudget && orderDraft.businessType === "产品导向分销";
+    if (field === "billTime") return hasContract;
+    if (field === "businessLine") return hasBudget && stockType && !!orderDraft.businessLine;
+    return false;
+  }
+  const isEdit = page?.orderPageMode === "edit";
+  const saveType = String(data.saveType ?? ({ joint_audit: 4, contract_first: 3 })[orderDraft.creationMethod] ?? "");
+  const jointEdit = isEdit && ["3", "4"].includes(saveType);
+  const status = data.contractStatus;
+  const jointLocked = jointEdit && ![-1, -2, 10, 11, 0, 23].includes(status);
+  const fromFixedBudget = hasBudget && ["订单导向分销", "A类", "B类"].includes(orderDraft.businessType);
+  if (field === "businessType") return !!data.isHuaweiEdit || (jointEdit && ![-1, -2, 10, 11].includes(status));
+  if (field === "creationMethod") return isEdit && (["3", "4"].includes(saveType) ? ![-1, -2, 10, 11].includes(status) : true);
+  if (field === "partyName") return fromFixedBudget || !!data.isHuaweiEdit || hasContract || jointLocked;
+  if (field === "ownerName") return !orderDraft.partyName || fromFixedBudget || jointLocked;
+  if (["budgetCode", "contractCode"].includes(field)) return jointLocked;
+  if (field === "entity") return jointLocked || !!data.hasApprovingOrApprovedInternalTrade;
+  if (field === "billTime") return ["订单导向分销", "A类", "B类"].includes(orderDraft.businessType) && !hasBudget && orderDraft.entrySource !== "budget";
+  if (field === "businessLine") return !orderDraft.ownerName;
+  return false;
+}
+const showSavedOrderContract = computed(() => {
+  const page = activeOrderPage.value;
+  const flag = page?.data?.isFrameworkAgreement;
+  return page?.orderPageMode === "detail" && !!(flag || flag === 0);
+});
+const savedOrderContractFields = computed(() => {
+  const row = activeOrderPage.value?.data || {};
+  const flag = row.isFrameworkAgreement;
+  const value = (v) => v === undefined || v === null || v === "" ? "—" : v;
+  const fields = [{ label: "是否适用框架协议", value: flag == 1 ? "是" : flag === 0 ? "否" : "—" }];
+  if (flag == 1) fields.push({ label: "框架协议编号", value: value(row.frameworkAgreementCode), copy: true });
+  if (flag !== 1) {
+    fields.push({ label: "是否有已审批的单项合同", value: row.isContractApproved == 1 ? "是" : row.isContractApproved === 0 ? "否" : row.isContractApproved === 2 ? "无需合同" : "—" });
+    if (row.isContractApproved === 1) {
+      fields.push({ label: "是否涉密项目", value: row.isConfidential == 1 ? "是" : row.isConfidential === 0 ? "否" : "—" });
+      if (row.isConfidential === 0) fields.push(
+        { label: "合同编号", value: value(row.contractCode), copy: true },
+        { label: "合同评审链接", value: value(row.contractAddress), copy: true },
+        { label: "合同名称", value: value(row.contractName) },
+        { label: "签署日期", value: value(row.signTime ? String(row.signTime).slice(0, 10) : "") },
+        { label: "合同备注", value: value(row.contractRemark) },
+      );
+    }
+  }
+  return fields;
+});
+const savedOrderContractNumber = computed(() => showGeneratedSaleContract.value ? "05" : "04");
+const orderFollowupNumber = computed(() => String(4 + Number(showGeneratedSaleContract.value) + Number(showSavedOrderContract.value)).padStart(2, "0"));
+async function copySavedOrderContractValue(value) {
+  if (!value || value === "—") return;
+  try { await navigator.clipboard.writeText(String(value)); ElMessage.success("已复制"); }
+  catch { ElMessage.warning("复制失败，请手动选中文字复制"); }
+}
 const showGeneratedSaleContract = computed(
   () =>
     orderDraft.type === "sale" &&
@@ -7679,7 +7858,7 @@ const showOrderBudget = computed(() => {
   if (["产品导向分销", "FA-囤货分销"].includes(orderDraft.businessType)) return false;
   return orderDraft.creationMethod !== "no_contract";
 });
-const showProjectFollowup = computed(() => ["A类", "B类"].includes(orderDraft.businessType));
+const showProjectFollowup = computed(() => ["订单导向分销", "A类", "B类"].includes(orderDraft.businessType));
 const showCapitalOccupied = computed(() => ["FA-以销定采", "FA-囤货分销", "B类"].includes(orderDraft.businessType));
 const orderContractHandlingText = computed(() => {
   if (orderDraft.type !== "sale")
@@ -7725,8 +7904,7 @@ const orderModules = computed(() => [
     status:
       orderAssociationReady.value &&
       orderDraft.partyName &&
-      orderDraft.ownerName &&
-      (orderDraft.type !== "purchase" || orderDraft.documentSource)
+       orderDraft.ownerName
         ? "已完成"
         : "待完善",
   },
@@ -7760,11 +7938,12 @@ const orderModules = computed(() => [
         },
       ]
     : []),
+  ...(showSavedOrderContract.value ? [{ id: "order-saved-contract-info", order: savedOrderContractNumber.value, label: "订单合同信息", status: "已保存" }] : []),
   ...(orderPageReadonly.value && orderDraft.type === "purchase"
     ? [
         {
           id: "order-followup-documents",
-          order: "04",
+          order: orderFollowupNumber.value,
           label: "后续业务单据",
           status: "已生成",
         },
@@ -7774,13 +7953,13 @@ const orderModules = computed(() => [
     ? [
         {
           id: "order-followup-documents",
-          order: showGeneratedSaleContract.value ? "05" : "04",
+          order: orderFollowupNumber.value,
           label: "后续业务单据",
           status: "已生成",
         },
         {
           id: "order-customer-credit",
-          order: showGeneratedSaleContract.value ? "06" : "05",
+          order: String(Number(orderFollowupNumber.value) + 1).padStart(2, "0"),
           label: "客户资信信息",
           status: "2项异常",
         },
@@ -7894,7 +8073,7 @@ const budgetModules = computed(() => [
   { id: "basic", order: "01", label: "基础信息", kind: "核心" },
   { id: "plan", order: "02", label: "预算计划 / 收益测算", kind: "核心" },
   { id: "goods", order: "03", label: "采销明细", kind: "核心" },
-  ...(!isEditing.value
+  ...(mode.value === "detail"
     ? [{ id: "related", order: "04", label: "关联单据", kind: "辅助" }]
     : []),
   ...(mode.value === "detail"
@@ -8050,6 +8229,8 @@ function revertBudget(row) {
 function checkContractPrecondition(row, type) {
   contractDraft.budget = row;
   contractDraft.type = type;
+  contractDraft.enterprise = type === "purchase" ? row.supplier || "" : row.customer || "";
+  contractDraft.responsible = row.purchaseResponsiblePeopleName || row.owner || "";
   contractDraft.typeLabel = type === "purchase" ? "采购合同" : "销售合同";
   contractChecks.value = [
     { label: "预算单已审批完成", passed: row.status === "审批完成" },
@@ -8158,6 +8339,7 @@ function openContractManagementRow(row, pageMode = "detail") {
       ...(originalContract || row),
       changeCode: row.code,
       changeStatus: row.status,
+      changeSealStatus: row.changeSealStatus || "",
       changeBeforeAmount: row.changeBeforeAmount,
       changeAdjustmentAmount: row.changeAdjustmentAmount,
       changeAfterAmount: row.changeAfterAmount || row.amount,
@@ -8325,6 +8507,7 @@ function resetContractChangeGoods(contract = activeContractChangePage.value?.dat
 }
 function openContractChangePage(pageMode, row = activeContractPage.value?.data) {
   if (!row) return;
+  if (row.contractMode === "framework") return ElMessage.info("框架协议不在本次合同变更范围内");
   if (pageMode === "audit") resetApprovalOperationState();
   const suffix = row.code || "new";
   const key = "contract-change-" + pageMode + "-" + suffix;
@@ -8341,7 +8524,7 @@ function openContractChangePage(pageMode, row = activeContractPage.value?.data) 
       title: `${pageTitle}-${(row.changeCode || row.code || "合同变更").slice(-6)}`,
       closable: true,
       contractChangePageMode: pageMode,
-      data: { ...row },
+      data: { ...row, originalContractSnapshot: JSON.parse(JSON.stringify(row.originalContractSnapshot || { ...contractFieldDefaults(row.type), ...row })) },
     });
   }
   activeTab.value = key;
@@ -8351,6 +8534,18 @@ function openContractChangePage(pageMode, row = activeContractPage.value?.data) 
   activeBudgetChangeRecord.value = contractBudgetChangeRecords.value[0]?.code || "";
   contractChangeContractCode.value = `${row.code || (row.type === "purchase" ? "CGHT" : "XSHT")}-BG01`;
   resetContractChangeGoods(row);
+  const original = activeContractChangePage.value.data.originalContractSnapshot;
+  const current = row.currentContractChange;
+  Object.assign(contractChangeTerms, JSON.parse(JSON.stringify(current?.terms || original)));
+  Object.assign(contractChangeSeal, {
+    printingMethod: original.printingMethod, printingSituation: original.printingSituation,
+    sealRequirements: original.sealRequirements, otherSealRemark: original.otherSealRemark,
+    autoSeal: original.autoSeal, needMail: original.needMail, receiveInfo: original.receiveInfo,
+  });
+  if (current?.seal) Object.assign(contractChangeSeal, current.seal);
+  contractChangeOtherFiles.value = JSON.parse(JSON.stringify(current?.otherFiles || row.otherFiles || []));
+  contractChangeFileMode.value = current?.fileMode || (original.contractMode === 'generated' ? 'generated' : 'upload');
+  contractChangeFullInfoExpanded.value = ['current'];
   nextTick(() => contractChangeScrollArea.value?.scrollTo({ top: 0 }));
 }
 function openContractChangeRecord(row) {
@@ -8359,6 +8554,7 @@ function openContractChangeRecord(row) {
     ...originalContract,
     changeCode: row.code,
     changeStatus: row.status,
+    changeSealStatus: row.changeSealStatus || "",
     changeBeforeAmount: row.beforeAmount,
     changeAdjustmentAmount: row.adjustmentAmount,
     changeAfterAmount: row.afterAmount,
@@ -8444,7 +8640,13 @@ function submitContractChange() {
     return;
   }
   ElMessage.success("合同变更已提交新的审批流程");
-  openContractChangePage("audit", activeContractChangePage.value?.data);
+  openContractChangePage("audit", {
+    ...activeContractChangePage.value?.data,
+    currentContractChange: JSON.parse(JSON.stringify({
+      terms: contractChangeTerms, seal: contractChangeSeal,
+      fileMode: contractChangeFileMode.value, otherFiles: contractChangeOtherFiles.value,
+    })),
+  });
 }
 function completeContractChangeApproval() {
   if (approvalSubmitting.value) return;
@@ -8489,7 +8691,8 @@ function savePendingContract() {
   pendingContracts.value.push({
     budgetCode: contractDraft.budget.code,
     contractType: contractDraft.typeLabel,
-    enterprise: contractDraft.budget.supplier,
+    enterprise: contractDraft.enterprise || contractDraft.budget.supplier,
+    responsible: contractDraft.responsible,
     created: "2026-08-23 11:10",
   });
   contractCreateVisible.value = false;
@@ -8513,6 +8716,7 @@ function continueContract(row) {
   );
 }
 function openOrderDraft(row, type) {
+  loadHuaweiShop(row);
   const key = `order-create-${type}-${row.code}`;
   if (!tabs.value.some((x) => x.key === key))
     tabs.value.push({
@@ -8568,6 +8772,7 @@ function openOrderDraft(row, type) {
   dirty.value = true;
 }
 function openManualOrder(type) {
+  loadHuaweiShop();
   const source = {
     code: "",
     owner: "当前用户",
@@ -8798,6 +9003,29 @@ function openSupplierOrderCodes() {
   supplierOrderCodesDraft.value = orderDraft.supplierOrderCodes.join("\n");
   supplierOrderCodesVisible.value = true;
 }
+function startOrderDetailModification() {
+  if (!orderDetailCanModify.value) return;
+  orderDetailModificationSnapshot = {
+    autoSettlement: orderDraft.autoSettlement,
+    supplierOrderCodes: [...orderDraft.supplierOrderCodes],
+  };
+  orderDetailEditing.value = true;
+}
+function cancelOrderDetailModification() {
+  if (orderDetailModificationSnapshot) Object.assign(orderDraft, orderDetailModificationSnapshot);
+  orderDetailEditing.value = false;
+}
+function saveOrderDetailModification() {
+  if (!canEditOrderStatement.value) return;
+  const rows = orderDraft.type === "purchase" ? purchaseOrderRows.value : saleOrderRows.value;
+  const row = rows.find(item => item.code === orderDraft.orderCode);
+  if (row) Object.assign(row, {
+    autoSettlement: orderDraft.autoSettlement ? "是" : "否",
+    supplierOrderCodes: [...orderDraft.supplierOrderCodes],
+  });
+  orderDetailEditing.value = false;
+  ElMessage.success("修改已保存在本次原型演示中");
+}
 function saveSupplierOrderCodes() {
   orderDraft.supplierOrderCodes = supplierOrderCodesDraft.value
     .split(/\r?\n/)
@@ -8820,6 +9048,8 @@ function handleSupplierOrderCodeImport(file) {
   reader.readAsText(file.raw);
 }
 function openOrderDetail(row, type) {
+  loadHuaweiShop(row);
+  orderDetailEditing.value = false;
   const key = `order-detail-${type}-${row.code}`;
   if (!tabs.value.some((item) => item.key === key)) {
     tabs.value.push({
@@ -8855,7 +9085,8 @@ function openOrderDetail(row, type) {
     responsiblePerson: row.saleOwner || row.salesman || "—",
     entity: row.entity || "四川科瑞供应链管理有限公司",
     businessLine: row.businessUnit || "西南业务部",
-    billTime: row.billTime || 30,
+    billTime: row.billTime ?? 30,
+    autoSettlement: row.autoSettlement === undefined ? true : ["是", 1, true].includes(row.autoSettlement),
     invoiceType: row.invoiceType || "专票",
     paymentMethod: row.paymentMethod || (Number(row.billTime) > 0 ? "账期结算" : "款到发货"),
     orderType: row.directDelivery === "是" ? "直发订单" : "普通采购订单",
@@ -8864,7 +9095,7 @@ function openOrderDetail(row, type) {
     prepaymentAllocated: parseOrderMoney(row.prepaymentAllocated),
     rebateAmount: parseOrderMoney(row.rebateAmount),
     salesDurationDays: row.salesDurationDays || 30,
-    supplierOrderCodes: type === "purchase" ? ["PO-20260908001", "华为采购-成都-0908", "临时订单A/第一批"] : [],
+    supplierOrderCodes: type === "purchase" ? [...(row.supplierOrderCodes || ["PO-20260908001", "华为采购-成都-0908", "临时订单A/第一批"])] : [],
   });
   confirmedOrderBusinessType.value = orderDraft.businessType;
   confirmedOrderCreationMethod.value = orderDraft.creationMethod;
@@ -8874,6 +9105,8 @@ function openOrderDetail(row, type) {
   purchaseRelatedTab.value = type === "purchase" ? "payment" : "receipt";
 }
 function openOrderApproval(row, type) {
+  loadHuaweiShop(row);
+  orderDetailEditing.value = false;
   resetApprovalOperationState();
   const source = {
     code: row.code,
@@ -9006,7 +9239,11 @@ function handleApprovalOpen(row) {
     const contract = contractRows.value.find(
       (item) => item.code === row.sourceContractCode,
     ) || contractRows.value.find((item) => item.type === row.contractType);
-    openContractChangePage(row.state === "pending" ? "audit" : "detail", contract);
+    const change = contractRows.value.find(item => item.documentType === "change" && item.code === row.code);
+    if (change) openContractManagementRow(change, row.state === "pending" ? "audit" : "detail");
+    else openContractChangePage(row.state === "pending" ? "audit" : "detail", {
+      ...contract, changeCode: row.code, changeSealStatus: row.changeSealStatus || "",
+    });
   } else if (["采购合同", "销售合同"].includes(row.businessType)) {
     const type = row.businessType === "采购合同" ? "purchase" : "sale";
     const contract = contractRows.value.find((item) => item.code === row.code) || {
@@ -9248,6 +9485,7 @@ function budgetModuleStatus(item) {
   return { label: "已完成", className: "done" };
 }
 function openDocument(nextMode, row = budgets.value[0]) {
+  budgetValidationTriggered.value = false;
   const code = nextMode === "create" ? "new" : row.code,
     key = `${nextMode}-${code}`,
     existing = tabs.value.find((x) => x.key === key),
@@ -9264,6 +9502,7 @@ function openDocument(nextMode, row = budgets.value[0]) {
   activeTab.value = key;
   mode.value = nextMode;
   Object.assign(documentData, row);
+  documentData.editType = row.editType ?? 3;
   form.type = nextMode === "create" ? "产品导向分销" : row.type;
   form.supplier = row.supplier || form.supplier;
   form.owner = row.owner || form.owner;
@@ -9330,6 +9569,12 @@ function saveDraft() {
   ElMessage.success("草稿已保存");
 }
 function submitDocument() {
+  budgetValidationTriggered.value = true;
+  if (budgetProfitDescriptionError.value) {
+    jumpToBudgetModule("plan");
+    ElMessage.warning(budgetProfitDescriptionError.value);
+    return;
+  }
   dirty.value = false;
   ElMessage.success("预算已提交审批");
   closeTab(activeTab.value);
@@ -9437,7 +9682,6 @@ function cancelApprovalReturn() {
 function resetApprovalOperationState() {
   approvalDecision.value = "approve";
   approvalOperationRemark.value = "";
-  approvalFollowed.value = false;
   approvalReturnNodeRows.forEach((node) => {
     node.selected = false;
   });
@@ -9505,6 +9749,7 @@ function confirmProductSelection() {
   ElMessage.success(`已添加 ${additions.length} 个商品`);
 }
 function handleBusinessTypeChange(type) {
+  budgetValidationTriggered.value = false;
   form.dynamic = {};
   documentData.type = type;
   dirty.value = true;
@@ -14819,6 +15064,9 @@ onMounted(() => {
 .order-document-scroll #order-contract-info {
   order: 4;
 }
+.order-document-scroll #order-saved-contract-info {
+  order: 4;
+}
 .order-document-scroll #order-followup-documents {
   order: 5;
 }
@@ -18703,8 +18951,8 @@ onMounted(() => {
   background: #ecf5ff;
   color: #1687f8;
 }
-.budget-business-tags-field { order: 3; }
-.budget-valid-days-field { order: 4; }
+.budget-business-tags-field,
+.budget-valid-days-field { order: 0; }
 
 /* 订单详情和审批只在顶部保留金额与账期两个摘要。 */
 .order-header-summary {
